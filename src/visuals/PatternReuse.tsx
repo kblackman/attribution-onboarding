@@ -159,7 +159,7 @@ export function PatternReuse(props: VisualProps) {
 
           {/* the note: above the windows with an arrow to each circled name, or between them when stacked */}
           <motion.p
-            className="absolute m-0 whitespace-nowrap text-center font-[family-name:var(--font-hand)] font-bold leading-none text-annotation"
+            className="absolute m-0 whitespace-nowrap text-center font-[family-name:var(--font-hand)] leading-none text-annotation"
             style={{ fontSize: stacked ? 34 : 46, left: stageW / 2, top: stacked ? H + GAP_S / 2 : 34, x: '-50%', y: stacked ? '-50%' : 0, rotate: -3 }}
             initial={false}
             animate={{ opacity: marked ? 1 : 0 }}

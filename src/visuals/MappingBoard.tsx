@@ -156,7 +156,7 @@ export function MappingBoard(props: VisualProps) {
             >
               <motion.div className={`flex items-center ${n.side === 'below' ? 'flex-col-reverse' : 'flex-col'}`} {...pop(NOTES_AT + i * TIMING.noteGap, 0.9)}>
                 <span
-                  className="block text-center font-[family-name:var(--font-hand)] text-[clamp(11px,1.75cqw,30px)] font-bold leading-[1.05] text-annotation"
+                  className="block text-center font-[family-name:var(--font-hand)] text-[clamp(11px,1.75cqw,30px)] leading-[1.05] text-annotation"
                   style={{ transform: `rotate(${n.r}deg)` }}
                 >
                   <span className="block">{NOTE_LABEL}</span>

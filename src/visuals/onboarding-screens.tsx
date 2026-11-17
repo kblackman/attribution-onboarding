@@ -796,7 +796,7 @@ export function WaitingRoom({ reduced, events = [{ name: EVENT_NAME, funnel: 'lo
 }
 
 /**
- * Kyle's handwritten note on the waiting room (approved wording), in the annotation style: Caveat, magenta,
+ * Kyle's handwritten note on the waiting room (approved wording), in the annotation style: Reenie Beanie, magenta,
  * a slight tilt, and a hand-drawn arrow to the card. Sits in the margin right of the 700px column
  * (main-area coordinates: the card's right edge is at x 950).
  */
@@ -818,7 +818,7 @@ function WaitingNote({ show, reduced }: { show: boolean; reduced: boolean }) {
         </g>
       </motion.svg>
       <motion.p
-        className="absolute left-[982px] top-[252px] m-0 font-[family-name:var(--font-hand)] text-[34px] font-bold leading-[1.02] text-annotation"
+        className="absolute left-[982px] top-[252px] m-0 font-[family-name:var(--font-hand)] text-[34px] leading-[1.02] text-annotation"
         style={{ rotate: -4 }}
         initial={false}
         animate={{ opacity: show ? 1 : 0, y: show || reduced ? 0 : 6 }}

@@ -31,7 +31,7 @@ const ROWS = [
   ['Most', '55'],
 ]
 
-const note = 'm-0 font-[family-name:var(--font-hand)] text-[clamp(17px,calc(var(--u)*1.7),30px)] font-bold leading-[1.15] text-annotation'
+const note = 'm-0 font-[family-name:var(--font-hand)] text-[clamp(17px,calc(var(--u)*1.7),30px)] leading-[1.15] text-annotation'
 
 /** A small hand-drawn arrow, pointing down (to the table, from the note above) or up (from the note below). */
 function Arrow({ up = false }: { up?: boolean }) {
