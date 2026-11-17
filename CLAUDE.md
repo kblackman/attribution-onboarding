@@ -13,7 +13,7 @@ A standalone, keyboard-driven case study presentation, embedded in Kyle's Framer
 
 ## Typography and color
 - Figtree for everything. A deliberate type scale (tokens in `src/styles/tokens.css`), not many weights.
-- Exception (Kyle, 2026-10-25): annotations, meaning Kyle's handwritten markup on visuals, use Reenie Beanie (`--font-hand`, regular weight, never bold; Caveat until 2026-11-17). Nothing else does.
+- Exception (Kyle, 2026-10-25): annotations, meaning Kyle's handwritten markup on visuals, use Delicious Handrawn (`--font-hand`, regular weight, never bold; Caveat until 2026-11-17). Nothing else does.
 - Exception: terminal visuals (`TerminalThread`) use the system monospace stack (Tailwind `font-mono`), per Kyle's brief; no font is loaded for it.
 - Exception (Kyle, 2026-10-25): the rebuilt Freshpaint screens match the product's fonts from Figma: Inter for page content (`font-fp`), Roboto for navigation and buttons (`font-fp-ui`). Only inside those screens.
 - Colors: the deck tokens exactly. Don't introduce new colors without asking Kyle.
@@ -231,7 +231,7 @@ The piece is card and animation heavy, so it must not accumulate DOM or running 
 - 2026-11-14: The zoom-out's "Outside Attribution" label no longer rides along with the zoom (Kyle: awkward). It's fixed at its zoomed-out spot and only fades, starting once the camera settles (1.1s); the legend now waits for the zoom too. Measured: no movement, opacity 0 until 1.0s, 1 by 1.8s.
 - 2026-11-14: Session grid participants are pixelated webcam stills instead of vector avatars, per Kyle (blur reads as out of focus; emoji over faces, which Kyle uses elsewhere, would be noisy here). Five images generated with Figma AI (gpt-image-2.5-flare, Kyle's Freshpaint Work team, file "Attribution case study: webcam stand-ins", 2ZerIYUQmr3FvC8wpfkgXh): four customers, one per session, and one stand-in for Kyle repeated in every tile. Generated people, no real faces. Saved small (400px JPGs) in `public/assets/pattern/`; `Pixelated` in `SessionGrid.tsx` draws each as a mosaic in code, `PIXEL_CELLS` (10 blocks across) sets how coarse.
 - 2026-11-15: The zoom-out's "Outside Attribution" label is gone, per Kyle (it took too much room on the left), and the zoomed-out map is centered again (`ZOOM_LEFT` removed). The band, the counter and the callouts carry the lane. Kyle may drop the two lanes altogether.
-- 2026-11-17: Annotations switch from Caveat to Reenie Beanie, per Kyle (Caveat read as the default AI handwriting font). Kyle picked it from nine Google Fonts candidates shown side by side. It has one weight, so `font-bold` is gone from every annotation rather than letting the browser fake a bold. At the same size it runs about 4% wider than Caveat, with a slightly taller x-height, so sizes are unchanged.
+- 2026-11-17: Annotations switch from Caveat to Delicious Handrawn, per Kyle (Caveat read as the default AI handwriting font). Kyle picked from nine Google Fonts candidates shown side by side; Reenie Beanie was tried first and replaced before it shipped. It has one weight, so `font-bold` is gone from every annotation rather than letting the browser fake a bold. At the same size it runs the same width as Caveat with a taller x-height, so sizes are unchanged. Contrast: every annotation renders at 24px or more (large text, 3:1), and magenta passes on the page, the card and the light screenshots (3.3:1 at worst).
 
 ## Beats
 | # | Slug | Steps | Visual | Status |

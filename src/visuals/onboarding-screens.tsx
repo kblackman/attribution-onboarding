@@ -796,7 +796,7 @@ export function WaitingRoom({ reduced, events = [{ name: EVENT_NAME, funnel: 'lo
 }
 
 /**
- * Kyle's handwritten note on the waiting room (approved wording), in the annotation style: Reenie Beanie, magenta,
+ * Kyle's handwritten note on the waiting room (approved wording), in the annotation style: Delicious Handrawn, magenta,
  * a slight tilt, and a hand-drawn arrow to the card. Sits in the margin right of the 700px column
  * (main-area coordinates: the card's right edge is at x 950).
  */
