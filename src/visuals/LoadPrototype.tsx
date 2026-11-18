@@ -146,7 +146,7 @@ export function LoadPrototype({ active, startFinished, reducedMotion: reduced, s
           </div>
           {/* the note: right of the panel with an arrow back to it; under it on phones */}
           <motion.div
-            className="absolute bottom-[50%] left-[calc(100%+7cqw)] translate-y-1/2 font-[family-name:var(--font-hand)] leading-[1.15] text-annotation max-[720px]:static max-[720px]:mt-4 max-[720px]:translate-y-0"
+            className="absolute bottom-[50%] left-[calc(100%+7cqw)] translate-y-1/2 font-[family-name:var(--font-hand)] font-bold leading-[1.15] text-annotation max-[720px]:static max-[720px]:mt-4 max-[720px]:translate-y-0"
             style={{ rotate: -2 }}
             initial={false}
             animate={{ opacity: marked ? 1 : 0 }}

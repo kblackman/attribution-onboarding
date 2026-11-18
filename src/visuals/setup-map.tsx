@@ -220,7 +220,7 @@ function HiddenButton({ show, instant, reducedMotion }: { show: boolean; instant
       <span className="block h-full w-full rounded-full border border-line-strong bg-surface" />
       <HandCircle show={show} instant={instant} reducedMotion={reducedMotion} delay={0.9} duration={0.45} variant={2} className="-inset-[35%] h-[170%] w-[170%]" />
       <motion.span
-        className="absolute left-[102%] top-[-60%] font-[family-name:var(--font-hand)] text-[70cqw] leading-none text-annotation"
+        className="absolute left-[102%] top-[-60%] font-[family-name:var(--font-hand)] text-[70cqw] font-bold leading-none text-annotation"
         initial={false}
         animate={show ? { opacity: 1, scale: 1, rotate: 10 } : { opacity: 0, scale: reducedMotion ? 1 : 0.5, rotate: 10 }}
         transition={instant ? { duration: 0 } : { duration: 0.4, delay: 1.3 }}

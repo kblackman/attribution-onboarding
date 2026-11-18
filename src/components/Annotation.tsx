@@ -88,7 +88,7 @@ export function Annotation({ zone, aspect, label, labelAt, question, show, insta
         <HandCircle show={show} instant={instant} reducedMotion={reducedMotion} delay={delay} duration={circleDuration} variant={variant} dashed={question} className="inset-0 h-full w-full" />
         {question && (
           <motion.span
-            className="absolute inset-0 grid place-items-center font-[family-name:var(--font-hand)] text-[14cqw] leading-none text-annotation"
+            className="absolute inset-0 grid place-items-center font-[family-name:var(--font-hand)] text-[14cqw] font-bold leading-none text-annotation"
             initial={false}
             animate={show ? { opacity: 1, scale: 1, rotate: 8 } : { opacity: 0, scale: reducedMotion ? 1 : 0.6, rotate: 8 }}
             transition={tr(delay + circleDuration * 0.6, 0.45)}
@@ -123,7 +123,7 @@ export function Annotation({ zone, aspect, label, labelAt, question, show, insta
             </g>
           </svg>
           <motion.span
-            className="absolute whitespace-nowrap font-[family-name:var(--font-hand)] text-[clamp(16px,5.2cqw,60px)] leading-none text-annotation"
+            className="absolute whitespace-nowrap font-[family-name:var(--font-hand)] text-[clamp(16px,5.2cqw,60px)] font-bold leading-none text-annotation"
             style={{ left: `${lx}%`, top: `${(ly / H) * 100}%`, x: '-50%', y: above ? '-100%' : '0%', rotate: -4 }}
             initial={false}
             animate={{ opacity: show ? 1 : 0 }}
