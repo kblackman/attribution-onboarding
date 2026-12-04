@@ -33,3 +33,26 @@ export function writeHash(hash: string) {
   if (location.hash === hash || (!hash && !location.hash)) return
   history.replaceState(history.state, '', hash || location.pathname + location.search)
 }
+
+/*
+  Inside the Framer embed the hash above is the iframe's, which nobody sees. The deck also tells the page around it,
+  and the Framer override (withDeckDeepLinks in framer/withDeckNavigation.tsx) mirrors it into the page's own address:
+  - deck to page: { type: 'bkmn:ready' } once on load, then { type: 'bkmn:hash', hash } on every step.
+  - page to deck: { type: 'bkmn:goto', hash } with the page's own hash, in answer to ready (and when it changes).
+  Nothing private in these, so they're posted to any parent; the override checks where they came from.
+*/
+export const HASH_READY = 'bkmn:ready'
+export const HASH_REPORT = 'bkmn:hash'
+export const HASH_GOTO = 'bkmn:goto'
+
+export const embedded = () => {
+  try {
+    return window.self !== window.top
+  } catch {
+    return true
+  }
+}
+
+export function tellParent(data: { type: string; hash?: string }) {
+  if (embedded()) window.parent.postMessage(data, '*')
+}

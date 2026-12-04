@@ -30,6 +30,21 @@ still work: View All Work loads the homepage with no transition, and Get In Touc
 The View All Work setup from before stays as it was: a hidden link to Home with your transition, opacity 0,
 override `withDeckNavigation`.
 
+## Deep links (links to a beat)
+
+The deck keeps its place in the page's address, e.g. `kyleblackman.com/attribution-onboarding#hunch` or
+`…#checking/3` (the 3rd press into a beat). Opening such a link opens the deck on that beat, and the address
+follows the reader as they go. A section opens by its name too: `#diagnosis`. Browser Back still leaves the page.
+
+1. **Update the override file.** Same as step 1 above: replace everything in `Home_Link` with the contents of
+   `withDeckNavigation.tsx`, and save. It now has a third override, `withDeckDeepLinks`. The other two are unchanged.
+2. **Attach it to the Embed.** Select the Embed layer that holds the deck. In **Code Overrides**, pick
+   File: `Home_Link`, Override: `withDeckDeepLinks`. Leave the Embed's URL as it is.
+3. **Publish, then test on the live page.** Click Begin and step forward: the address should gain `#problem`,
+   `#problem/1`, and so on. Copy it, open it in a new tab, and the deck should open on that screen.
+
+Without this override the deck still works; the page's address just never changes.
+
 ## Notes
 
 - The overrides only listen to messages from `https://kblackman.github.io`, where the deck is hosted. If the

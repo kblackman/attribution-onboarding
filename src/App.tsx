@@ -16,7 +16,7 @@ import { setAutoplay, useAutoplay } from './engine/autoplay'
 import { KeyCoach, coachSuppressed } from './components/KeyCoach'
 import { SiteHeader } from './components/SiteHeader'
 import { EndActions } from './components/EndActions'
-import { hashForStep, stepFromHash, writeHash } from './engine/deepLink'
+import { HASH_GOTO, HASH_READY, HASH_REPORT, hashForStep, stepFromHash, tellParent, writeHash } from './engine/deepLink'
 
 /*
   Performance: only beats within WINDOW of the current beat are mounted at all. A beat further back
@@ -89,15 +89,29 @@ export function App() {
     [engine, steps],
   )
 
-  useEffect(() => writeHash(hashForStep(index, beats, steps)), [index, steps])
+  // embedded in Framer: say hello first, so the page sends its own hash before it starts mirroring ours
+  useEffect(() => tellParent({ type: HASH_READY }), [])
   useEffect(() => {
-    const onHash = () => {
-      const target = stepFromHash(location.hash, beats, steps)
+    const hash = hashForStep(index, beats, steps)
+    writeHash(hash)
+    tellParent({ type: HASH_REPORT, hash })
+  }, [index, steps])
+  useEffect(() => {
+    const goto = (hash: string) => {
+      const target = stepFromHash(hash, beats, steps)
       if (target !== undefined) engine.go(target)
-      else if (!location.hash) engine.go(0)
+      else if (!hash.replace('#', '')) engine.go(0)
+    }
+    const onHash = () => goto(location.hash)
+    const onMessage = (m: MessageEvent) => {
+      if (m.source === window.parent && m.data?.type === HASH_GOTO && typeof m.data.hash === 'string') goto(m.data.hash)
     }
     window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
+    window.addEventListener('message', onMessage)
+    return () => {
+      window.removeEventListener('hashchange', onHash)
+      window.removeEventListener('message', onMessage)
+    }
   }, [engine, steps])
 
   // card content reveals once per beat, the first time its card is current

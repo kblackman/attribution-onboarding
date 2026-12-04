@@ -2,6 +2,8 @@
 // The embedded deck asks this page to act for it, so the site behaves the same as every other page:
 // - withDeckNavigation: "View All Work" (and the logo) navigate home through Framer, so the page transition plays.
 // - withDeckContact: "Get In Touch" opens the site's contact modal.
+// - withDeckDeepLinks: links to a beat. The page's address follows the deck (…/attribution-onboarding#hunch), and
+//   opening such a link opens the deck on that beat. Goes on the Embed layer itself.
 // Each override goes on a hidden layer that already does the job when clicked (for contact, a copy of the site
 // header, since the modal is wired to the header rather than the button). Setup steps: framer/README.md.
 
@@ -78,4 +80,55 @@ export function withDeckNavigation(Component): ComponentType {
 
 export function withDeckContact(Component): ComponentType {
     return deckTarget("contact", Component)
+}
+
+/*
+  Deep links. The deck reports its place as a hash ("#hunch", "#checking/3", "" on the title screen), and this
+  writes it into the page's own address without a history entry, so the browser's Back still leaves the page.
+  When the deck loads it says it's ready, and this answers with the page's hash so the deck opens on that beat.
+  Reports are ignored until that answer is sent, so the deck's title screen can't wipe the hash before it's read.
+*/
+export function withDeckDeepLinks(Component): ComponentType {
+    return (props) => {
+        useEffect(() => {
+            let deck: Window | null = null
+            let answered = false
+
+            const write = (hash: string) => {
+                const url = hash ? hash : window.location.pathname + window.location.search
+                if (window.location.hash === hash || (!hash && !window.location.hash)) return
+                window.history.replaceState(window.history.state, "", url)
+            }
+            const onMessage = (event: MessageEvent) => {
+                if (event.origin !== DECK_ORIGIN) return
+                const type = event.data?.type
+                if (type === "bkmn:ready") {
+                    deck = event.source as Window | null
+                    deck?.postMessage({ type: "bkmn:goto", hash: window.location.hash }, event.origin)
+                    answered = true
+                } else if (type === "bkmn:hash" && answered && typeof event.data.hash === "string") {
+                    write(event.data.hash)
+                }
+            }
+            // someone edits the hash on this page by hand: pass it on
+            const onHashChange = () => deck?.postMessage({ type: "bkmn:goto", hash: window.location.hash }, DECK_ORIGIN)
+
+            window.addEventListener("message", onMessage)
+            window.addEventListener("hashchange", onHashChange)
+            // Framer pre-renders the page, so the deck may have loaded (and said ready) before this listened:
+            // send it the hash now too. A deck that hasn't loaded yet will say ready and be answered then.
+            const frame = Array.from(document.querySelectorAll("iframe")).find((f) => f.src.startsWith(DECK_ORIGIN))
+            if (frame?.contentWindow) {
+                deck = frame.contentWindow
+                deck.postMessage({ type: "bkmn:goto", hash: window.location.hash }, DECK_ORIGIN)
+                answered = true
+            }
+            return () => {
+                window.removeEventListener("message", onMessage)
+                window.removeEventListener("hashchange", onHashChange)
+            }
+        }, [])
+
+        return <Component {...props} />
+    }
 }
