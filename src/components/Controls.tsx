@@ -1,4 +1,5 @@
-import type { Ref } from 'react'
+import { useEffect, useRef, type Ref } from 'react'
+import './nudge.css'
 
 interface ControlsProps {
   /** Fades the bar out (deck behavior on the hero). */
@@ -18,6 +19,8 @@ interface ControlsProps {
   nextRef?: Ref<HTMLButtonElement>
   /** Portfolio edition: Pause / Play for an autoplaying walkthrough. Omitted when nothing is autoplaying. */
   autoplay?: { playing: boolean; onToggle: () => void }
+  /** bumps when the reader lingers: Next jiggles once per bump (useLingerNudge) */
+  nudge?: number
 }
 
 const Arrow = ({ flip }: { flip?: boolean }) => (
@@ -39,7 +42,16 @@ const PlayIcon = () => (
   </svg>
 )
 
-export function Controls({ hidden = false, label, progress, canPrev, canNext, onPrev, onNext, menuOpen, onToggleMenu, countRef, nextRef, autoplay }: ControlsProps) {
+export function Controls({ hidden = false, label, progress, canPrev, canNext, onPrev, onNext, menuOpen, onToggleMenu, countRef, nextRef, autoplay, nudge = 0 }: ControlsProps) {
+  // replay the jiggle on each bump: drop the class, force a reflow, add it back
+  const jiggle = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const el = jiggle.current
+    if (!el || !nudge) return
+    el.classList.remove('is-nudging')
+    void el.offsetWidth
+    el.classList.add('is-nudging')
+  }, [nudge])
   return (
     <>
       {/* progress: the decks' bar (amber gradient fill), 3px so it reads on large screens (Kyle, 2026-11-04) */}
@@ -89,10 +101,13 @@ export function Controls({ hidden = false, label, progress, canPrev, canNext, on
             <Arrow flip />
             Back
           </button>
-          <button ref={nextRef} type="button" className="pill primary" aria-label="Next step" aria-disabled={!canNext} onClick={onNext}>
-            Next
-            <Arrow />
-          </button>
+          {/* the wrapper carries the jiggle, so it never fights the pill's own hover slide */}
+          <span ref={jiggle} className="nudge" onAnimationEnd={(e) => e.currentTarget.classList.remove('is-nudging')}>
+            <button ref={nextRef} type="button" className="pill primary" aria-label="Next step" aria-disabled={!canNext} onClick={onNext}>
+              Next
+              <Arrow />
+            </button>
+          </span>
         </div>
       </nav>
     </>

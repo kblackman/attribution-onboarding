@@ -6,6 +6,7 @@ import { Card, type CardStatus } from './components/Card'
 import { VisualFrame, type VisualStatus } from './components/VisualFrame'
 import { Overlay } from './components/Overlay'
 import { Controls } from './components/Controls'
+import { useLingerNudge } from './components/useLingerNudge'
 import { SectionIndex } from './components/SectionIndex'
 import { DUR } from './engine/motion'
 import { usePrefersReducedMotion } from './engine/reducedMotion'
@@ -229,6 +230,10 @@ export function App() {
     step.kind === 'card' ? '' : step.kind === 'visual' ? beats[cb].visual?.description ?? '' : 'Overlay.'
   }`
 
+  // portfolio edition: Next jiggles if the reader lingers, so nobody sits waiting for the deck to move by itself
+  // (Kyle 2026-12-04). Quiet on the hero, the last step, while a walkthrough autoplays, and while the menu or coach is open.
+  const nudge = useLingerNudge(index, SELF_SERVE && !onHero && !menuOpen && !coachOn && !engine.isLast && !(canAutoplay && autoplay))
+
   return (
     <div
       ref={rootRef}
@@ -331,6 +336,7 @@ export function App() {
         onClose={closeMenu}
       />
       <Controls
+        nudge={nudge}
         menuOpen={menuOpen}
         onToggleMenu={() => (menuOpen ? closeMenu() : setMenuOpen(true))}
         countRef={countRef}
