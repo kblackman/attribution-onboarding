@@ -16,6 +16,7 @@ import { setAutoplay, useAutoplay } from './engine/autoplay'
 import { KeyCoach, coachSuppressed } from './components/KeyCoach'
 import { SiteHeader } from './components/SiteHeader'
 import { EndActions } from './components/EndActions'
+import { hashForStep, stepFromHash, writeHash } from './engine/deepLink'
 
 /*
   Performance: only beats within WINDOW of the current beat are mounted at all. A beat further back
@@ -27,7 +28,8 @@ const WINDOW = 1
 const FRAMED = new Set(['card'])
 
 export function App() {
-  const engine = useStepEngine(beats)
+  // deep links: #<beat-slug> (or #<beat-slug>/<press>) opens there; the hash follows the reader
+  const engine = useStepEngine(beats, (s) => stepFromHash(location.hash, beats, s))
   const places = useMemo(() => placeBeats(beats), [])
   const { steps, index, step, direction } = engine
   const reduced = usePrefersReducedMotion()
@@ -86,6 +88,17 @@ export function App() {
     },
     [engine, steps],
   )
+
+  useEffect(() => writeHash(hashForStep(index, beats, steps)), [index, steps])
+  useEffect(() => {
+    const onHash = () => {
+      const target = stepFromHash(location.hash, beats, steps)
+      if (target !== undefined) engine.go(target)
+      else if (!location.hash) engine.go(0)
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [engine, steps])
 
   // card content reveals once per beat, the first time its card is current
   useEffect(() => {

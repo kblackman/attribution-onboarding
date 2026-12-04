@@ -17,9 +17,9 @@ export function buildSteps(beats: Beat[]): Step[] {
 /** Delay between a visual finishing and an auto overlay starting, so the end state reads first. */
 const AUTO_OVERLAY_DELAY = 600
 
-export function useStepEngine(beats: Beat[]) {
+export function useStepEngine(beats: Beat[], initial?: (steps: Step[]) => number | undefined) {
   const steps = useMemo(() => buildSteps(beats), [beats])
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(() => Math.max(0, Math.min(steps.length - 1, initial?.(steps) ?? 0)))
   const [direction, setDirection] = useState<1 | -1>(1)
   const indexRef = useRef(index)
   indexRef.current = index
