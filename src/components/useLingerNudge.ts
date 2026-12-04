@@ -7,8 +7,9 @@ import { useEffect, useState } from 'react'
   stops nagging. Returns a counter: each bump is one jiggle.
 */
 export const LINGER_FIRST = 12000 // ms of quiet on a step before the first jiggle
-export const LINGER_REPEAT = 10000 // ms between jiggles after that
-export const LINGER_MAX = 3 // jiggles per step
+// ms between jiggles after the first, each shorter than the last so it gets harder to miss (Kyle 2026-12-04)
+export const LINGER_REPEAT = [6000, 4000]
+export const LINGER_MAX = 1 + LINGER_REPEAT.length // jiggles per step
 
 export function useLingerNudge(stepKey: string | number, enabled: boolean) {
   const [nudge, setNudge] = useState(0)
@@ -19,7 +20,7 @@ export function useLingerNudge(stepKey: string | number, enabled: boolean) {
     const arm = (ms: number) => {
       clearTimeout(timer)
       if (count >= LINGER_MAX) return
-      timer = window.setTimeout(() => { count++; setNudge((n) => n + 1); arm(LINGER_REPEAT) }, ms)
+      timer = window.setTimeout(() => { count++; setNudge((n) => n + 1); arm(LINGER_REPEAT[count - 1] ?? 0) }, ms)
     }
     const reset = () => { count = 0; arm(LINGER_FIRST) }
     arm(LINGER_FIRST)
