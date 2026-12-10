@@ -45,6 +45,8 @@ const STATES = {
   before: { widgets: { header: 'full', filters: 'full', kpis: 'full', chart: 'full', adsCta: null, table: 'full' }, focus: 'header', at: 40 },
   // events exist but none is defined as mid or low funnel (from Kyle's screen grab), scrolled just enough to show the whole card
   'events-undefined': { widgets: { header: 'title', setupBanner: 'conversions', filters: 'model', kpis: 'conversions-empty', defineEvents: 'empty' }, focus: ['defineEvents', 'setupBanner'], at: 680 },
+  // hero spike only: the same state with the old page's Manage Conversions button (how customers opened the sheet), at the top
+  'events-undefined-manage': { widgets: { header: 'manage', setupBanner: 'conversions', filters: 'model', kpis: 'conversions-empty', defineEvents: 'empty' }, focus: ['defineEvents'] },
   // the AI recommendations states (Kyle's screen grabs of the newer page: docs line, Total Conversion Credit / ROAS / Total Spend, 30D)
   'ai-off': { widgets: NEWER({ recs: 'promo' }), focus: 'recs' },
   'ai-no-events': { widgets: NEWER({ recs: 'define' }), focus: 'recs' },

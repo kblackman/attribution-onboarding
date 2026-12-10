@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- SPIKE: the Create Event drawer, a straight port of the walkthrough's Drawer (src/visuals/onboarding-screens.tsx,
+     from the Create Event Drawer frame), 420 x 982. ?state=empty (name field focused, caret) | filled (Booked Appointment
+     typed, still focused). Both keep the focus ring, so the typing reveal never crosses a border change. -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 420px; height: 982px; overflow: hidden; background: #fff; font-family: Inter, sans-serif; color: #1E2125; }
+  .dw { width: 420px; height: 982px; display: flex; flex-direction: column; gap: 10px; }
+  .hd { display: flex; align-items: center; gap: 10px; padding: 24px; }
+  .hd p { flex: 1; font-size: 18px; font-weight: 700; letter-spacing: -0.27px; color: #000; }
+  .x { width: 32px; height: 32px; display: grid; place-items: center; }
+  .bd { flex: 1; display: flex; flex-direction: column; gap: 24px; padding: 0 24px; overflow: hidden; }
+  .f { display: flex; flex-direction: column; gap: 8px; }
+  .lb { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 12px; color: #000; }
+  .lb i { font-style: normal; color: #E81C1F; }
+  .lb small { font-size: 10px; color: #3F51B5; }
+  .in { height: 40px; display: flex; align-items: center; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0 12px; font-size: 12px; color: #5D6875; white-space: nowrap; overflow: hidden; }
+  .in.focus { border-color: #3F51B5; box-shadow: 0 0 0 3px color-mix(in srgb, #3F51B5 15%, transparent); }
+  .in .v { color: #1E2125; }
+  .caret { display: block; width: 1.5px; height: 15px; margin-left: 1px; background: #1E2125; }
+  .sel { height: 40px; display: flex; align-items: center; gap: 10px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0 12px; font-size: 12px; background: #fff; }
+  .sel span { flex: 1; }
+  .row { display: flex; gap: 10px; }
+  .row .in { flex: 1; min-width: 0; }
+  .tag { height: 40px; flex: none; display: flex; align-items: center; border-radius: 8px; background: #DEE4EA; padding: 0 12px; font-size: 12px; font-weight: 600; }
+  .ta { height: 80px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 12px; font-size: 12px; color: #5D6875; }
+  .adds { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: #000; }
+  .adds span { height: 39px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 12px; }
+  .dest { display: flex; flex-direction: column; gap: 20px; border-top: 1px solid #DDE0E4; padding-top: 24px; }
+  .dest > p { font-size: 14px; font-weight: 600; color: #000; }
+  .dl { display: flex; flex-direction: column; gap: 4px; }
+  .d { height: 56px; display: flex; align-items: center; gap: 10px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 12px; font-size: 12px; color: #000; }
+  .d .lg { width: 20px; height: 20px; display: grid; place-items: center; }
+  .d .n { flex: 1; }
+  .sw { display: flex; width: 32px; border-radius: 99px; background: #A3ACB7; padding: 2px; }
+  .sw b { display: block; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 1px rgba(0,0,0,.06); }
+  .ft { display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #DDE0E4; padding: 12px 24px; }
+  .btn { height: 40px; padding: 0 16px; display: flex; align-items: center; border-radius: 8px; font-size: 14px; font-weight: 600; }
+  .btn.o { border: 1px solid #C9CED4; color: #1E2125; }
+  .btn.p { background: #3F51B5; color: #fff; }
+</style></head><body>
+<div class="dw">
+  <div class="hd"><p>Create Event</p><span class="x"><img src="../../public/assets/showing-team/close.svg" width="14" height="14" alt=""></span></div>
+  <div class="bd">
+    <div class="f"><div class="lb"><span>Event name<i> *</i></span></div><div class="in focus" id="name"></div></div>
+    <div class="f"><div class="lb"><span>Library</span><small>Whats this?</small></div><div class="sel"><span>Web</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E2125" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div></div>
+    <div class="f"><div class="lb"><span>Event type</span></div><div class="sel"><span>Click</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E2125" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div></div>
+    <div class="f"><div class="lb"><span>CSS selector<i> *</i></span></div><div class="row"><div class="in">e.g. button[data-action=”book”]</div><span class="tag">Use Visual Tagger</span></div></div>
+    <div class="f"><div class="lb"><span>Description</span></div><div class="ta">e.g. “Fires when a user completes the appointment confirmation step”</div></div>
+    <div class="adds"><span>+ Add filter</span><span>+ Add dynamic property</span></div>
+    <div class="dest"><p>Event Destinations</p><div class="dl">
+      <div class="d"><span class="lg"><img src="../../public/assets/showing-team/meta.svg" width="17" height="11.3" alt=""></span><span class="n">Facebook Conversions API</span><span class="sw"><b></b></span></div>
+      <div class="d"><span class="lg"><img src="../../public/assets/showing-team/google-ads.svg" width="17.5" height="16" alt=""></span><span class="n">Google Ads</span><span class="sw"><b></b></span></div>
+    </div></div>
+  </div>
+  <div class="ft"><span class="btn o">Cancel</span><span class="btn p" id="create">Create</span></div>
+</div>
+<script>
+const filled = new URLSearchParams(location.search).get('state') === 'filled'
+const name = document.getElementById('name')
+name.innerHTML = filled ? '<span class="v">Booked Appointment</span><span class="caret"></span>' : '<span class="caret" style="margin-left:0"></span>'
+const r = (el) => el.getBoundingClientRect()
+const n = r(name), c = r(document.getElementById('create'))
+// the field's text area (inside the ring and border) is what the typing reveals
+document.body.dataset.targets = JSON.stringify({ field: [Math.round(n.x + n.width / 2), Math.round(n.y + n.height / 2)], wipe: [Math.round(n.x + 8), Math.round(n.y + 6), Math.round(n.x + 175), Math.round(n.y + n.height - 6)], create: [Math.round(c.x + c.width / 2), Math.round(c.y + c.height / 2)] })
+</script>
+</body></html>

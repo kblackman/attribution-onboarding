@@ -1,0 +1,128 @@
+<!doctype html>
+<!-- SPIKE: the real Manage conversions bottom sheet (Kyle's Figma grabs, 2026-12-10), 1512 x 934, opened from the
+     old Attribution page's Manage Conversions button. ?state= empty | open | one | two | filled.
+     Mock event names; the workspace reads Main · Production (no customer names). -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=block">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1512px; height: 934px; overflow: hidden; background: #fff; font-family: Roboto, sans-serif; color: #1e2125; }
+  .sheet { position: relative; width: 1512px; height: 934px; display: flex; flex-direction: column; }
+  .hd { height: 84px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 44px 0 34px; border-bottom: 1px solid #e3e5e8; font-size: 25px; }
+  .bd { flex: 1; padding: 50px 34px 0; position: relative; }
+  h2 { font-size: 30px; font-weight: 500; letter-spacing: -0.2px; }
+  .lead { margin-top: 12px; max-width: 900px; font-size: 16.5px; line-height: 25px; }
+  .lbl { margin-top: 34px; font-size: 16px; font-weight: 700; }
+  .lbl span { font-weight: 400; color: #5d6875; }
+  .inp { margin-top: 12px; width: 640px; min-height: 50px; border: 1px solid #c9ced4; border-radius: 4px; display: flex; align-items: center; padding: 8px 16px; gap: 8px; flex-wrap: wrap; font-size: 16px; color: #8a929c; position: relative; padding-right: 48px; }
+  .inp::after { content: ''; position: absolute; right: 22px; top: 50%; margin-top: -2px; border: 5px solid transparent; border-top-color: #5d6875; border-bottom: 0; }
+  .inp.focus { border: 2px solid #3f51b5; padding: 7px 47px 7px 15px; }
+  .help { margin-top: 8px; width: 640px; font-size: 12.5px; line-height: 17px; color: #5d6875; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px 0 12px; border-radius: 6px; background: #f1f2f4; color: #1e2125; font-size: 14px; }
+  .chip i { width: 15px; height: 15px; border: 1.4px solid #8a929c; border-radius: 50%; position: relative; }
+  .chip i::before, .chip i::after { content: ''; position: absolute; left: 3px; top: 5.6px; width: 6.4px; height: 1.4px; background: #8a929c; transform: rotate(45deg); }
+  .chip i::after { transform: rotate(-45deg); }
+  .warn-ic { width: 20px; height: 18px; flex: none; display: inline-block; }
+  .warn { margin-top: 12px; width: 640px; display: flex; gap: 14px; padding: 16px 20px; border-radius: 6px; background: #fdf3d8; font-size: 15px; line-height: 21px; font-weight: 500; }
+  .warn a, .info a { color: #3f51b5; text-decoration: none; font-weight: 400; }
+  .info { margin-top: 28px; width: 640px; padding: 18px 18px; border: 1px solid #c5cae9; border-radius: 6px; background: #e8eaf6; font-size: 15px; line-height: 22px; }
+  .ft { height: 104px; flex: none; border-top: 1px solid #e3e5e8; display: flex; align-items: center; justify-content: space-between; padding: 0 34px; }
+  .ws { display: inline-flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; border-radius: 4px; background: #f1f2f4; font-size: 13px; font-weight: 500; }
+  .save { height: 50px; width: 92px; display: grid; place-items: center; border-radius: 4px; background: #c5cae9; color: #fff; font-size: 15px; font-weight: 500; }
+  .save.on { background: #3f51b5; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+
+  /* the event picker popover: to the right of the dropdown, recommended list left, the hovered event's detail right */
+  .pop { position: absolute; left: 684px; width: 740px; height: 470px; border: 1px solid #e3e5e8; border-radius: 6px; background: #fff; box-shadow: 0 8px 28px rgba(16,24,40,.14), 0 1px 3px rgba(16,24,40,.08); display: flex; flex-direction: column; }
+  .pop .q { margin: 12px 12px 0; height: 44px; border: 1px solid #c9ced4; border-radius: 4px; display: flex; align-items: center; gap: 12px; padding: 0 14px; font-size: 15px; color: #5d6875; }
+  .pop .cols { flex: 1; display: flex; margin-top: 12px; border-top: 1px solid #e3e5e8; min-height: 0; }
+  .pop .list { width: 358px; padding: 14px 12px 0; border-right: 1px solid #e3e5e8; }
+  .pop .sec { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 6px; font-size: 13px; color: #5d6875; }
+  .row { display: flex; gap: 12px; align-items: flex-start; padding: 9px 10px; border-radius: 6px; }
+  .row.hover { background: #f1f2f4; }
+  .cb { width: 18px; height: 18px; flex: none; margin-top: 2px; border: 2px solid #5d6875; border-radius: 3px; display: grid; place-items: center; }
+  .cb.on { background: #3f51b5; border-color: #3f51b5; }
+  .row b { display: block; font-weight: 400; font-size: 15px; line-height: 20px; }
+  .row small { display: block; font-size: 12.5px; color: #5d6875; line-height: 17px; }
+  .other { margin: 10px 4px 0; padding-top: 12px; border-top: 1px solid #e3e5e8; display: flex; justify-content: space-between; font-size: 13px; color: #5d6875; line-height: 17px; }
+  .det { flex: 1; padding: 16px 18px 0; overflow: hidden; }
+  .det h4 { font-size: 17px; font-weight: 500; display: flex; justify-content: space-between; }
+  .det .ty { margin-top: 2px; font-size: 12.5px; color: #5d6875; }
+  .det .tags { margin-top: 14px; display: flex; gap: 8px; }
+  .det .tags span { padding: 5px 10px; border-radius: 6px; background: #f1f2f4; font-size: 14px; }
+  .det .k { margin-top: 18px; font-size: 12.5px; color: #5d6875; }
+  .det .v { margin-top: 4px; font-size: 14.5px; line-height: 21px; }
+  .det .cnt { display: flex; justify-content: space-between; align-items: flex-end; }
+  .det .num { font-size: 17px; font-weight: 500; margin-top: 2px; }
+  .det .rng { display: flex; gap: 4px; padding: 4px; border-radius: 6px; background: #f6f7f9; font-size: 13px; font-weight: 500; color: #5d6875; }
+  .det .rng span { padding: 6px 9px; border-radius: 4px; }
+  .det .rng .on { background: #e8eaf6; color: #3f51b5; }
+</style></head><body>
+<div class="sheet" id="s"></div>
+<script>
+const state = new URLSearchParams(location.search).get('state') || 'empty'
+const X = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1e2125" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>'
+const WARN = '<svg class="warn-ic" viewBox="0 0 16 14"><path d="M8 .8L15.4 13.4H.6z" fill="#e0a100"/><path d="M8 5v4M8 10.9v.3" stroke="#1e2125" stroke-width="1.5" stroke-linecap="round"/></svg>'
+const TICK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+const LAYERS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#3d4652"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5v2.2l-9 5-9-5z" opacity=".8"/></svg>'
+const SEARCH = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1e2125" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>'
+const info = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5d6875" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5" stroke-linecap="round"/></svg>'
+const chip = (n, warn) => `<span class="chip">${warn ? WARN : ''}${n}<i></i></span>`
+
+const open = ['open', 'one', 'two'].includes(state)
+const checked = { open: [], one: ['Booked Appointment'], two: ['Booked Appointment', 'Page View'] }[state] || []
+const hover = state === 'two' ? 'Page View' : 'Booked Appointment'
+const EVENTS = [
+  ['Booked Appointment', '2 supported destinations'],
+  ['Form Submitted: Contact', '3 supported destinations'],
+  ['Click: Call Now', '2 supported destinations'],
+  ['Page View', '1 supported destination'],
+]
+const DETAIL = {
+  'Booked Appointment': { type: 'Click', tags: ['Scheduling', 'Web'], desc: 'Fires when a visitor confirms a booking on the appointment scheduling page.', n: '1,284', line: 'M0 70 L40 58 L80 64 L120 40 L160 46 L200 28 L240 34 L280 12' },
+  'Page View': { type: 'Pageview', tags: ['Web'], desc: 'Fires on every page load across the site.', n: '182,410', line: 'M0 30 L40 34 L80 26 L120 32 L160 24 L200 30 L240 22 L280 28' },
+}
+const d = DETAIL[hover]
+const lowChips = state === 'filled' ? chip('Booked Appointment') + chip('Page View', true) : ''
+
+document.getElementById('s').innerHTML = `
+  <div class="hd">Manage conversions ${X}</div>
+  <div class="bd">
+    <h2>Your conversion events</h2>
+    <p class="lead">Set up your insights by selecting events that represent your mid- and low-funnel conversions. You can update these anytime and select multiple events if your funnel has different paths.</p>
+    <p class="lbl">Mid-funnel conversion events <span>(optional, select up to 20)</span></p>
+    <div class="inp">Search or select conversion events</div>
+    <p class="help">Events that best indicate a user’s progress towards conversion. For example "Start appointment scheduling", "Add to cart", or “Contact form submission”.</p>
+    <p class="lbl">Low-funnel conversion events <span>(select up to 10)</span></p>
+    <div class="inp${open ? ' focus' : ''}" id="low">${lowChips || 'Search or select conversion events'}</div>
+    <p class="help">Events that complete your marketing cycle and best measure revenue impact. For example “Appointment booked” or “Patient registration completed”. More than one event can be selected if your funnel has multiple end goals, but only the first conversion will be counted.</p>
+    ${state === 'filled' ? `<div class="warn">${WARN}<span>The indicated event(s) may not lead to a conversion and/or can cause performance issues if selected. <a>Learn more</a></span></div>` : ''}
+    <div class="info">If you use Google Tag Manager, we recommend selecting platform-agnostic events (e.g. “Appointment booked”) instead of selecting platform-specific events (e.g. “Appointment booked_GA4” and “Appointment booked_meta”). <a>Learn more</a></div>
+    ${open ? `<div class="pop" id="pop">
+      <div class="q">${SEARCH}Search events by name or tag</div>
+      <div class="cols">
+        <div class="list">
+          <div class="sec"><span style="display:inline-flex;gap:6px;align-items:center">Recommended ${info}</span><svg width="22" height="16" viewBox="0 0 22 16" stroke="#5d6875" stroke-width="1.8" stroke-linecap="round"><path d="M2 2h18M5 8h12M8.5 14h5"/></svg></div>
+          ${EVENTS.map(([n, s]) => `<div class="row${n === hover ? ' hover' : ''}" data-ev="${n}"><span class="cb${checked.includes(n) ? ' on' : ''}">${checked.includes(n) ? TICK : ''}</span><span><b>${n}</b><small>${s}</small></span></div>`).join('')}
+          <div class="other"><span>Other events<br>Stale events or those delivering to unsupported destinations</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5d6875" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></div>
+        </div>
+        <div class="det">
+          <h4>${hover}<svg width="4" height="16" viewBox="0 0 4 16" fill="#5d6875"><circle cx="2" cy="2" r="1.8"/><circle cx="2" cy="8" r="1.8"/><circle cx="2" cy="14" r="1.8"/></svg></h4>
+          <p class="ty">${d.type}</p>
+          <div class="tags">${d.tags.map((t) => `<span>${t}</span>`).join('')}</div>
+          <p class="k">Description</p><p class="v">${d.desc}</p>
+          <div class="cnt" style="margin-top:18px"><div><p class="k" style="margin:0;display:flex;gap:6px;align-items:center">Events delivered ${info}</p><p class="num">${d.n}</p></div><div class="rng"><span>1D</span><span class="on">7D</span></div></div>
+          <svg width="330" height="90" viewBox="0 0 280 80" preserveAspectRatio="none" style="margin-top:14px;display:block"><path d="M0 20H280M0 50H280M0 79H280" stroke="#eef0f2"/><path d="${d.line}" fill="none" stroke="#5fd0b4" stroke-width="2"/></svg>
+        </div>
+      </div>
+    </div>` : ''}
+  </div>
+  <div class="ft"><span class="ws">${LAYERS}Main · Production</span><span class="save${state === 'filled' ? ' on' : ''}">Save</span></div>`
+
+// park the popover so its top sits a little above the low-funnel dropdown (as in the Figma), then report targets
+const low = document.getElementById('low'), pop = document.getElementById('pop')
+if (pop) pop.style.top = (low.offsetTop - 110) + 'px'
+const box = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)] }
+const cb = (n) => document.querySelector(`[data-ev="${n}"] .cb`)
+document.body.dataset.targets = JSON.stringify({ low: box(low), save: box(document.querySelector('.save')), booked: pop && box(cb('Booked Appointment')), page: pop && box(cb('Page View')) })
+</script>
+</body></html>

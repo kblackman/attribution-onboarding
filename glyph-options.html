@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hero glyph options</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+  <style>
+    /* SPIKE (throwaway): five glyphs for "diagnosing", each in the hero's slot above the title, at hero size.
+       Solid amber with the Tiled glow, one small motion each (first after the glyph lands, then every 5.5s, like the flask). */
+    :root { --page: #272727; --accent: #FFC700; --fg: #fff; --soft: rgba(255,255,255,.6); }
+    html, body { margin: 0; background: var(--page); color: var(--fg); font-family: Figtree, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    main { display: grid; grid-template-columns: repeat(auto-fill, minmax(860px, 1fr)); gap: 0; }
+    section { padding: 64px 72px 72px; border-bottom: 1px solid rgba(255,255,255,.08); border-right: 1px solid rgba(255,255,255,.08); }
+    .num { color: var(--soft); font-size: 15px; margin: 0 0 28px; }
+    .num b { color: var(--fg); font-weight: 600; }
+    .glyph { display: block; width: 54px; height: 54px; margin: 0 0 24px 2px; color: var(--accent); filter: drop-shadow(0 0 .5em color-mix(in srgb, var(--accent) 55%, transparent)); animation: land 1400ms cubic-bezier(.16,.84,.34,1) 300ms both; }
+    .glyph svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    @keyframes land { from { opacity: 0; transform: scale(.6) rotate(-45deg); } to { opacity: 1; transform: none; } }
+    h1 { margin: 0; font-weight: 800; font-size: 64px; line-height: 1.02; letter-spacing: -0.02em; }
+    h1 span { display: block; } h1 .accent { color: var(--accent); }
+    .why { margin: 22px 0 0; color: var(--soft); font-size: 16px; line-height: 1.5; max-width: 46ch; }
+
+    /* 1. magnifier, a pulse line sweeping through the lens */
+    .g1 .trace { stroke-dasharray: 100; stroke-dashoffset: 0; animation: g1 5500ms cubic-bezier(.45,0,.2,1) 2000ms infinite; }
+    @keyframes g1 { 0% { stroke-dashoffset: 100; } 24%, 100% { stroke-dashoffset: 0; } }
+    /* 2. stethoscope, the chestpiece listens: one soft ring off it */
+    .g2 .ring { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ring 5500ms cubic-bezier(.2,.7,.3,1) 2000ms infinite; }
+    @keyframes ring { 0% { opacity: .9; transform: scale(1); } 24% { opacity: 0; transform: scale(1.9); } 100% { opacity: 0; transform: scale(1.9); } }
+    /* 3. ECG, the line redraws and the blip leads it */
+    .g3 .trace { stroke-dasharray: 100; stroke-dashoffset: 0; animation: g3 5500ms cubic-bezier(.5,0,.3,1) 2000ms infinite; }
+    @keyframes g3 { 0% { stroke-dashoffset: 100; } 30% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; } }
+    /* 4. clipboard, the bars grow in turn */
+    .g4 .bar { transform-box: fill-box; transform-origin: bottom; animation: bar 5500ms cubic-bezier(.16,.84,.34,1) 2000ms infinite; }
+    .g4 .bar:nth-child(2) { animation-delay: 2080ms; } .g4 .bar:nth-child(3) { animation-delay: 2160ms; }
+    @keyframes bar { 0% { transform: scaleY(.25); } 18%, 100% { transform: none; } }
+    /* 5. crosshair, the ticks close in on the center and settle */
+    .g5 .ticks { transform-box: view-box; transform-origin: 24px 24px; animation: g5 5500ms cubic-bezier(.16,.84,.34,1) 2000ms infinite; }
+    @keyframes g5 { 0% { transform: scale(1.35) rotate(-30deg); opacity: .4; } 20%, 100% { transform: none; opacity: 1; } }
+
+    @media (prefers-reduced-motion: reduce) { .glyph, .glyph * { animation: none !important; } }
+  </style>
+</head>
+<body>
+<main>
+  <section class="g1">
+    <p class="num"><b>1</b> · Magnifier with a pulse (my pick)</p>
+    <span class="glyph"><svg viewBox="0 0 48 48" aria-hidden="true">
+      <mask id="m1"><rect x="-10" y="-10" width="70" height="70" fill="#fff"/><circle cx="20" cy="20" r="11.5" fill="#000"/></mask>
+      <g mask="url(#m1)" fill="currentColor"><circle cx="20" cy="20" r="17"/></g>
+      <path fill="currentColor" d="M31.2 28.4 L44.6 41.8 a3 3 0 0 1 -4.2 4.2 L27 32.6 Z"/>
+      <path class="trace" pathLength="100" d="M9.5 20.5 H15 L17.5 14.5 L21 26 L23.5 20.5 H30.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg></span>
+    <h1><span>Diagnosing the problem,</span><span class="accent">not the symptom</span></h1>
+    <p class="why">Looking closely plus a vital sign. Reads as investigation first, medical second, which is the case study's tone.</p>
+  </section>
+
+  <section class="g2">
+    <p class="num"><b>2</b> · Stethoscope</p>
+    <span class="glyph"><svg viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M10 4 V17 a10 10 0 0 0 20 0 V4" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M20 27 V33 a8 8 0 0 0 16 0 V31" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
+      <mask id="m2"><rect x="-10" y="-10" width="70" height="70" fill="#fff"/><circle cx="36" cy="25" r="2.6" fill="#000"/></mask>
+      <circle cx="36" cy="25" r="7" fill="currentColor" mask="url(#m2)"/>
+      <circle class="ring" cx="36" cy="25" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    </svg></span>
+    <h1><span>Diagnosing the problem,</span><span class="accent">not the symptom</span></h1>
+    <p class="why">The most literal match for "diagnosing". Strongest medical read of the five.</p>
+  </section>
+
+  <section class="g3">
+    <p class="num"><b>3</b> · ECG line</p>
+    <span class="glyph"><svg viewBox="0 0 48 48" aria-hidden="true">
+      <path class="trace" pathLength="100" d="M2 27 H13 L17 19 L22 38 L28 8 L32 27 H46" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg></span>
+    <h1><span>Diagnosing the problem,</span><span class="accent">not the symptom</span></h1>
+    <p class="why">A vital sign on its own. Pairs with "symptom", and echoes the ride-along's path, but it's the thinnest shape here.</p>
+  </section>
+
+  <section class="g4">
+    <p class="num"><b>4</b> · Chart on a clipboard</p>
+    <span class="glyph"><svg viewBox="0 0 48 48" aria-hidden="true">
+      <mask id="m4"><rect x="-10" y="-10" width="70" height="70" fill="#fff"/>
+        <g fill="#000"><rect class="bar" x="12" y="28" width="5" height="10" rx="1.2"/><rect class="bar" x="20.5" y="22" width="5" height="16" rx="1.2"/><rect class="bar" x="29" y="17" width="5" height="21" rx="1.2"/></g>
+        <rect x="17" y="2" width="14" height="8" rx="2.5" fill="#000"/></mask>
+      <rect x="6" y="5" width="36" height="41" rx="5" fill="currentColor" mask="url(#m4)"/>
+      <rect x="18.5" y="3.5" width="11" height="5" rx="1.6" fill="currentColor"/>
+    </svg></span>
+    <h1><span>Diagnosing the problem,</span><span class="accent">not the symptom</span></h1>
+    <p class="why">A chart on a clipboard: a patient's chart and a data read at once. Leans on the data side of the story (Snowflake, percentiles).</p>
+  </section>
+
+  <section class="g5">
+    <p class="num"><b>5</b> · Crosshair</p>
+    <span class="glyph"><svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" stroke-width="3.6"/>
+      <circle cx="24" cy="24" r="4.2" fill="currentColor"/>
+      <g class="ticks" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M24 2 V9 M24 39 V46 M2 24 H9 M39 24 H46"/></g>
+    </svg></span>
+    <h1><span>Diagnosing the problem,</span><span class="accent">not the symptom</span></h1>
+    <p class="why">Pinpointing the root cause. No medical read at all, if you'd rather step away from it.</p>
+  </section>
+</main>
+</body>
+</html>
