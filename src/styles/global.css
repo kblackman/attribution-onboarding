@@ -366,3 +366,10 @@ body {
 /* portfolio edition: end-of-story actions under the closing line */
 .end-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: clamp(28px, calc(var(--u) * 3.2), 56px); }
 .end-actions .pill { text-decoration: none; font-size: max(15px, calc(var(--u) * 1.15)); padding: 0.8em 1.5em; }
+
+/* clickable prototype (prototype.html): pointer on live targets in the product screens */
+.proto [data-t][role=button] { cursor: pointer; }
+.proto [data-t][role=button][aria-disabled=true] { cursor: default; }
+.proto-toast { animation: proto-toast 2.4s ease both; }
+@keyframes proto-toast { 0% { opacity: 0; transform: translateY(8px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .proto-toast { animation: none; } }

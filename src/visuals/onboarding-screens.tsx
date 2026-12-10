@@ -78,24 +78,49 @@ export const ASSETS = [
 /** The product fonts, for the same reason (the page loads them with display=swap). */
 export const FONTS = ['400 14px Inter', '500 14px Inter', '600 14px Inter', '700 14px Inter', '400 14px Roboto', '500 14px Roboto', '700 14px Roboto']
 
-export function FlowScreen({ ui, hover, reduced }: { ui: FlowUI; hover: string | null; reduced: boolean }) {
+/**
+ * Clickable prototype mode (prototype.html). With a provider, targets become keyboard-focusable buttons and the
+ * drawer's fields become real inputs; clicks are handled by the prototype through each element's data-t.
+ * Without one (the walkthrough and the other visuals), the screens are display only, as before.
+ */
+export interface FlowInteractive {
+  type: (field: 'name' | 'selector', value: string) => void
+  focus: (field: 'name' | 'selector' | null) => void
+  submit: (field: 'name' | 'selector') => void
+}
+export const FlowInteractiveContext = createContext<FlowInteractive | null>(null)
+/** Button semantics for a data-t target, only in prototype mode. */
+function useAct(disabled = false) {
+  const live = useContext(FlowInteractiveContext)
+  return live ? { role: 'button' as const, tabIndex: disabled ? -1 : 0, 'aria-disabled': disabled || undefined } : {}
+}
+
+/** Data a prototype supplies in place of the walkthrough's fixed path (one event, nothing connected). */
+export interface FlowData {
+  events: TrackedEvent[]
+  connected: Platform[]
+}
+
+export function FlowScreen({ ui, hover, reduced, data, fill = false }: { ui: FlowUI; hover: string | null; reduced: boolean; data?: FlowData; fill?: boolean }) {
+  // fill: the screen takes its container's size (the prototype fills the window) instead of the frames' 1440 x 900
+  const scroll = fill ? 'overflow-y-auto overscroll-contain' : ''
   return (
-    <div className="relative flex h-[900px] w-[1440px] overflow-hidden bg-fp-bg text-left font-fp text-fp-ink" style={{ fontSize: 14 }}>
+    <div className={`relative flex ${fill ? 'h-full w-full' : 'h-[900px] w-[1440px]'} overflow-clip bg-fp-bg text-left font-fp text-fp-ink`} style={{ fontSize: 14 }}>
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <div className="relative grid flex-1 overflow-hidden">
+        <div className="relative grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-clip">
           <AnimatePresence initial={false}>
             {ui.screen === 'setup' && (
-              <motion.div key="setup" className={`${STACK} relative bg-fp-bg`} {...cross(reduced)}>
-                <div className="mx-auto w-[700px] pt-[65px]">
+              <motion.div key="setup" className={`${STACK} relative bg-fp-bg ${scroll}`} {...cross(reduced)}>
+                <div className={`mx-auto w-[700px] pt-[65px] ${fill ? 'pb-[64px]' : ''}`}>
                   <p className="m-0 text-[12px] font-bold tracking-[0.6px] text-fp-indigo">SETUP GUIDE</p>
                   <h3 className="m-0 mt-[4px] text-[32px] font-semibold leading-normal tracking-[-0.64px]">Getting started with Attribution</h3>
                   <Progress phase={ui.phase} reduced={reduced} />
                   <div className="grid">
                     <AnimatePresence initial={false}>
                       <motion.div key={ui.phase} className={STACK} {...cross(reduced)}>
-                        <SetupStep ui={ui} hover={hover} reduced={reduced} />
+                        <SetupStep ui={ui} hover={hover} reduced={reduced} data={data} />
                       </motion.div>
                     </AnimatePresence>
                   </div>
@@ -103,14 +128,16 @@ export function FlowScreen({ ui, hover, reduced }: { ui: FlowUI; hover: string |
               </motion.div>
             )}
             {ui.screen === 'waiting' && (
-              <motion.div key="waiting" className={`${STACK} relative bg-fp-bg`} {...cross(reduced)}>
-                <WaitingRoom reduced={reduced} />
+              <motion.div key="waiting" className={`${STACK} relative bg-fp-bg ${scroll}`} {...cross(reduced)}>
+                <div className={fill ? 'pb-[64px]' : ''}>
+                  <WaitingRoom reduced={reduced} events={data?.events.length ? data.events : undefined} />
+                </div>
                 <WaitingNote show={ui.note} reduced={reduced} />
               </motion.div>
             )}
             {ui.screen === 'dashboard' && (
               <motion.div key="dashboard" className={`${STACK} relative bg-fp-bg`} {...cross(reduced)}>
-                <Dashboard scroll={ui.scroll} aiCollapsed={ui.aiCollapsed} hover={hover} reduced={reduced} />
+                <Dashboard scroll={ui.scroll} aiCollapsed={ui.aiCollapsed} hover={hover} reduced={reduced} data={data} ai={ui.ai} />
               </motion.div>
             )}
           </AnimatePresence>
@@ -156,6 +183,7 @@ const KIND: Record<Kind, { base: string; hover: string }> = {
 
 function Button({ t, kind, hover, disabled = false, size = 'lg', children }: { t?: string; kind: Kind; hover: string | null; disabled?: boolean; size?: 'lg' | 'md' | 'sm'; children: ReactNode }) {
   const on = !disabled && !!t && hover === t
+  const act = useAct(disabled)
   const sizes = {
     lg: 'h-[44px] px-[20px] font-fp-ui text-[16px] font-medium leading-[20px] rounded-[6px]',
     md: 'h-[40px] px-[16px] text-[14px] font-semibold rounded-[8px]',
@@ -164,6 +192,7 @@ function Button({ t, kind, hover, disabled = false, size = 'lg', children }: { t
   return (
     <span
       data-t={t}
+      {...(t ? act : {})}
       className={`flex flex-none items-center justify-center gap-[6px] transition-[background-color,opacity] duration-150 ${sizes} ${on ? KIND[kind].hover : KIND[kind].base} ${disabled ? 'opacity-50' : ''}`}
     >
       {children}
@@ -186,53 +215,69 @@ const NAV_BOTTOM = [
   { label: 'Internal Tools', icon: 'nav-internal-tools' },
 ]
 
+const navHover = 'transition-colors duration-150 hover:bg-white/[0.06]'
+
 function Sidebar() {
+  const live = useContext(FlowInteractiveContext)
+  const [insightsOpen, setInsightsOpen] = useState(true)
   return (
-    <div className="relative z-10 flex h-full w-[240px] flex-none flex-col bg-fp-nav font-fp-ui text-white">
+    // in prototype mode the nav scrolls on short windows, with room at the bottom for the tweaks panel
+    <div className={`relative z-10 flex h-full w-[240px] flex-none flex-col bg-fp-nav font-fp-ui text-white ${live ? 'overflow-y-auto overscroll-contain pb-[150px] [scrollbar-width:none]' : ''}`}>
       <div className="flex h-[68px] flex-none items-center justify-between pl-[24px] pr-[16px]">
         <img src={asset('logo')} alt="Freshpaint" width={148.7} height={32} className="block" draggable={false} />
-        <span className="grid h-[32px] w-[32px] place-items-center">
+        <Press t="soon:Collapse sidebar" label="Collapse sidebar" className={`grid h-[32px] w-[32px] place-items-center rounded-[6px] ${navHover}`}>
           <Img name="nav-collapse" size={18} />
-        </span>
+        </Press>
       </div>
       <div className="px-[12px] pb-[16px]">
-        <div className="flex items-center gap-[12px] rounded-[8px] border border-white/10 px-[13px] py-[9px]">
+        <Press t="soon:Workspace switcher" className={`flex items-center gap-[12px] rounded-[8px] border border-white/10 px-[13px] py-[9px] ${navHover}`}>
           <Img name="nav-env" size={20} />
           <span className="flex h-[56px] flex-1 flex-col justify-center">
             <span className="text-[12px] font-bold leading-[16px] text-white/60">Main</span>
             <span className="text-[14px] font-bold leading-[20px]">Production</span>
           </span>
           <Img name="chevron-env" size={20} className="-rotate-90" />
-        </div>
+        </Press>
       </div>
       <div className="h-px flex-none border-b border-white/15 bg-fp-nav-line" />
       <div className="px-[6px] pb-[4px] pt-[6px]">
         <div className="p-[6px]">
-          <NavRow label="Freshpaint AI" icon={<AiIcon />} badge />
+          <Press t="soon:Freshpaint AI" className={`block rounded-[8px] ${navHover}`}>
+            <NavRow label="Freshpaint AI" icon={<AiIcon />} badge />
+          </Press>
         </div>
         {NAV_TOP.map((n) => (
           <div key={n.label} className="p-[6px]">
-            <NavRow label={n.label} icon={<Img name={n.icon} size={20} />} chevron={n.chevron ? 'down' : undefined} />
+            <Press t={`soon:${n.label}`} className={`block rounded-[8px] ${navHover}`}>
+              <NavRow label={n.label} icon={<Img name={n.icon} size={20} />} chevron={n.chevron ? 'down' : undefined} />
+            </Press>
           </div>
         ))}
         <div className="p-[6px]">
-          <div className="rounded-t-[8px] bg-white/[0.07]">
-            <NavRow label="Insights" icon={<Img name="nav-insights" size={20} />} chevron="up" />
-          </div>
-          <div className="rounded-b-[8px] bg-white/[0.07] pl-[16px] pt-[6px]">
-            {INSIGHTS.map((label, i) => (
-              <div key={label} className="h-[44px] pb-[4px] pl-[16px]">
-                <div className={`flex h-[40px] w-[184px] items-center justify-between rounded-l-[8px] pl-[12px] pr-[4px] text-[12px] leading-[20px] tracking-[0.35px] ${i === 0 ? 'bg-fp-nav-active' : ''}`}>
-                  {label}
-                  {i > 0 && <NewBadge />}
+          <Press onPress={() => setInsightsOpen((o) => !o)} label={live ? `Insights, ${insightsOpen ? 'expanded' : 'collapsed'}` : undefined} className={`block bg-white/[0.07] ${insightsOpen ? 'rounded-t-[8px]' : 'rounded-[8px]'} ${navHover}`}>
+            <NavRow label="Insights" icon={<Img name="nav-insights" size={20} />} chevron={insightsOpen ? 'up' : 'down'} />
+          </Press>
+          {insightsOpen && (
+            <div className="rounded-b-[8px] bg-white/[0.07] pl-[16px] pt-[6px]">
+              {INSIGHTS.map((label, i) => (
+                <div key={label} className="h-[44px] pb-[4px] pl-[16px]">
+                  <Press
+                    t={i === 0 ? 'home' : `soon:${label}`}
+                    className={`flex h-[40px] w-[184px] items-center justify-between rounded-l-[8px] pl-[12px] pr-[4px] text-[12px] leading-[20px] tracking-[0.35px] ${i === 0 ? 'bg-fp-nav-active' : navHover}`}
+                  >
+                    {label}
+                    {i > 0 && <NewBadge />}
+                  </Press>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
         {NAV_BOTTOM.map((n) => (
           <div key={n.label} className="p-[6px]">
-            <NavRow label={n.label} icon={<Img name={n.icon} size={20} />} chevron="down" />
+            <Press t={`soon:${n.label}`} className={`block rounded-[8px] ${navHover}`}>
+              <NavRow label={n.label} icon={<Img name={n.icon} size={20} />} chevron="down" />
+            </Press>
           </div>
         ))}
       </div>
@@ -259,18 +304,22 @@ function NavRow({ label, icon, badge, chevron }: { label: string; icon: ReactNod
 export function TopBar({ crumb = 'Attribution' }: { crumb?: string }) {
   return (
     <div className="relative z-10 flex h-[56px] flex-none items-center gap-[64px] border-b border-fp-line bg-white px-[32px] font-fp-ui">
-      <span className="flex-1 text-[12px] font-bold leading-[24px] underline">{crumb}</span>
+      <span className="flex-1">
+        <Press t="home" className="text-[12px] font-bold leading-[24px] underline">
+          {crumb}
+        </Press>
+      </span>
       <span className="flex items-center gap-[4px]">
-        <span className="relative grid h-[48px] w-[48px] place-items-center">
+        <Press t="soon:Notifications" label="Notifications" className="relative grid h-[48px] w-[48px] place-items-center rounded-full hover:bg-fp-hover">
           <Img name="bell" size={24} />
           <span className="absolute right-[7px] top-[7px] rounded-full border border-white bg-fp-indigo px-[5px] py-[2px] text-[10px] font-medium leading-[12px] text-white">1</span>
-        </span>
-        <span className="grid h-[48px] w-[48px] place-items-center">
+        </Press>
+        <Press t="soon:Help" label="Help" className="grid h-[48px] w-[48px] place-items-center rounded-full hover:bg-fp-hover">
           <Img name="help" size={24} />
-        </span>
-        <span className="grid h-[48px] w-[48px] place-items-center">
+        </Press>
+        <Press t="soon:Account menu" label="Account" className="grid h-[48px] w-[48px] place-items-center rounded-full hover:bg-fp-hover">
           <span className="grid h-[36px] w-[36px] place-items-center rounded-full border border-white bg-fp-indigo text-[14px] leading-[20px] text-white">AN</span>
-        </span>
+        </Press>
       </span>
     </div>
   )
@@ -406,14 +455,17 @@ export interface TrackedEvent {
 
 /** The setup step's event list (after the first event): one row per event, then Add another. Shared with the tweaks-panel prototype. */
 export function EventList({ events, hover, reduced }: { events: TrackedEvent[]; hover: string | null; reduced: boolean }) {
+  const act = useAct()
   return (
     <>
       <motion.ul layout className="m-0 flex list-none flex-col gap-[4px] p-0" transition={{ duration: reduced ? 0 : 0.45, ease: EASE_DECK }}>
         <AnimatePresence initial={false}>
-          {events.map((e) => (
+          {events.map((e, i) => (
             <motion.li key={e.name} layout {...fade(reduced)} exit={{ opacity: 0 }}>
               <Row lead={<Avatar letter={e.name[0]} />} label={e.name} sub={e.selector}>
-                <Trash />
+                <span data-t={`trash:${i}`} {...act} aria-label={act.role ? `Delete ${e.name}` : undefined} className={`grid place-items-center rounded-[6px] p-[4px] transition-colors duration-150 ${hover === `trash:${i}` ? 'bg-fp-hover' : ''}`}>
+                  <Trash />
+                </span>
               </Row>
             </motion.li>
           ))}
@@ -429,8 +481,8 @@ export function EventList({ events, hover, reduced }: { events: TrackedEvent[]; 
   )
 }
 
-const EventRow = ({ sub, children }: { sub?: string; children?: ReactNode }) => (
-  <Row lead={<Avatar letter="B" />} label={EVENT_NAME} sub={sub}>
+const EventRow = ({ name = EVENT_NAME, sub, children }: { name?: string; sub?: string; children?: ReactNode }) => (
+  <Row lead={<Avatar letter={name[0]} />} label={name} sub={sub}>
     {children}
   </Row>
 )
@@ -439,14 +491,15 @@ const EventRow = ({ sub, children }: { sub?: string; children?: ReactNode }) => 
 function Segment({ t, on, hover, side, children }: { t: string; on: boolean; hover: string | null; side: 'left' | 'right'; children: ReactNode }) {
   const shape = side === 'left' ? 'rounded-l-[6px] border' : 'rounded-r-[8px] border-y border-r'
   const look = on ? 'border-fp-indigo bg-fp-indigo text-white' : hover === t ? 'border-fp-line bg-fp-hover text-fp-ink-2' : 'border-fp-line bg-white text-fp-ink-2'
+  const act = useAct()
   return (
-    <span data-t={t} className={`grid h-[32px] w-[95px] place-items-center transition-colors duration-200 ${shape} ${look}`}>
+    <span data-t={t} {...act} aria-pressed={act.role ? on : undefined} className={`grid h-[32px] w-[95px] place-items-center transition-colors duration-200 ${shape} ${look}`}>
       {children}
     </span>
   )
 }
 
-type Platform = 'google-ads' | 'meta' | 'bing'
+export type Platform = 'google-ads' | 'meta' | 'bing'
 
 /** The ad platform logo tiles, as in the frame (Bing's tile is one asset, shadow included). */
 function SourceTile({ name }: { name: Platform }) {
@@ -475,14 +528,22 @@ function PlatformLogo({ name, scale = 1 }: { name: Platform; scale?: number }) {
   )
 }
 
-function SetupStep({ ui, hover, reduced }: { ui: FlowUI; hover: string | null; reduced: boolean }) {
+function SetupStep({ ui, hover, reduced, data }: { ui: FlowUI; hover: string | null; reduced: boolean; data?: FlowData }) {
+  const act = useAct()
+  // the walkthrough's fixed path (one event), or the prototype's own events
+  const events: TrackedEvent[] = data ? data.events : ui.events > 0 ? [{ name: EVENT_NAME, selector: EVENT_SELECTOR, funnel: ui.funnel === 'none' ? undefined : ui.funnel }] : []
+  const hasLow = events.some((e) => e.funnel === 'low')
+  // the No Low Funnel error: every event defined, none of them low (the walkthrough sets it itself)
+  const error = data ? events.length > 0 && events.every((e) => e.funnel) && !hasLow : ui.error
+  // the circle is case study markup: the walkthrough draws it, the clickable prototype never does
+  const rule = data ? false : ui.rule
   if (ui.phase === 1)
     return (
       <>
         <SetupCard n={1} title="Create an event" body="Add at least one event you want to track. You can add more than one, but one is enough to continue.">
-          {ui.events > 0 ? (
+          {events.length > 0 ? (
             // after the first event (Kyle's reference frame): the list, then Add another; the dashed zone is gone
-            <EventList events={[{ name: EVENT_NAME, selector: EVENT_SELECTOR }]} hover={hover} reduced={reduced} />
+            <EventList events={events} hover={hover} reduced={reduced} />
           ) : (
             <div className="flex flex-col items-center justify-center rounded-[10px] border border-dashed border-fp-indigo-line bg-fp-indigo-tint py-[40px]">
               <Button t="create" kind="outline" size="md" hover={hover}>
@@ -492,7 +553,7 @@ function SetupStep({ ui, hover, reduced }: { ui: FlowUI; hover: string | null; r
             </div>
           )}
         </SetupCard>
-        {ui.events > 0 && <Footer hover={hover} back={false} />}
+        {events.length > 0 && <Footer hover={hover} back={false} />}
       </>
     )
   if (ui.phase === 2)
@@ -505,32 +566,35 @@ function SetupStep({ ui, hover, reduced }: { ui: FlowUI; hover: string | null; r
             <>
               Designate events as mid or low funnel.{' '}
               <span className="relative whitespace-nowrap">
-                Only one low-funnel event is required to continue
+                Only one low-funnel event is required to continue.
                 <span className="pointer-events-none absolute -inset-x-[14px] -top-[3px] -bottom-[7px]">
-                  <HandCircle show={ui.rule} reducedMotion={reduced} duration={0.7} variant={2} className="inset-0 h-full w-full" />
+                  <HandCircle show={rule} reducedMotion={reduced} duration={0.7} variant={2} className="inset-0 h-full w-full" />
                 </span>
               </span>
             </>
           }
         >
-          <EventRow>
-            <span className="flex text-[12px] font-semibold">
-              <Segment t="mid" on={ui.funnel === 'mid'} hover={hover} side="left">
-                Mid funnel
-              </Segment>
-              <Segment t="low" on={ui.funnel === 'low'} hover={hover} side="right">
-                Low funnel
-              </Segment>
-            </span>
-          </EventRow>
-          <motion.div className="flex justify-center pt-[24px]" initial={false} animate={{ opacity: ui.error ? 1 : 0, y: ui.error || reduced ? 0 : -4 }} transition={{ duration: reduced ? 0.15 : 0.3 }}>
+          {events.map((e, i) => (
+            // the first row keeps the walkthrough's targets (mid, low); the rest carry their index
+            <EventRow key={e.name} name={e.name}>
+              <span className="flex text-[12px] font-semibold">
+                <Segment t={i ? `mid:${i}` : 'mid'} on={e.funnel === 'mid'} hover={hover} side="left">
+                  Mid funnel
+                </Segment>
+                <Segment t={i ? `low:${i}` : 'low'} on={e.funnel === 'low'} hover={hover} side="right">
+                  Low funnel
+                </Segment>
+              </span>
+            </EventRow>
+          ))}
+          <motion.div className="flex justify-center pt-[24px]" initial={false} animate={{ opacity: error ? 1 : 0, y: error || reduced ? 0 : -4 }} transition={{ duration: reduced ? 0.15 : 0.3 }}>
             <span className="flex items-center gap-[10px] rounded-[8px] border border-fp-red-line bg-fp-red-tint px-[16px] py-[10px] text-[12px] font-medium text-fp-red">
               <Img name="triangle-alert" size={16} />
               At least one event must be marked Low Funnel to continue.
             </span>
           </motion.div>
         </SetupCard>
-        <Footer hover={hover} enabled={ui.funnel === 'low'} />
+        <Footer hover={hover} enabled={hasLow} />
       </>
     )
   if (ui.phase === 3)
@@ -560,10 +624,17 @@ function SetupStep({ ui, hover, reduced }: { ui: FlowUI; hover: string | null; r
             ] as const
           ).map(([logo, label]) => (
             <Row key={label} lead={<SourceTile name={logo} />} label={label}>
-              <Button kind="outline" size="sm" hover={hover}>
-                <Img name="plug" size={14} />
-                Connect
-              </Button>
+              {data?.connected.includes(logo) ? (
+                <span className="flex h-[36px] items-center gap-[6px] px-[12px] font-fp-ui text-[12px] font-medium text-fp-green-ink">
+                  <Check />
+                  Connected
+                </span>
+              ) : (
+                <Button t={data ? `connect:${logo}` : undefined} kind="outline" size="sm" hover={hover}>
+                  <Img name="plug" size={14} />
+                  Connect
+                </Button>
+              )}
             </Row>
           ))}
         </SetupCard>
@@ -582,7 +653,7 @@ function SetupStep({ ui, hover, reduced }: { ui: FlowUI; hover: string | null; r
           }
           label="AI recommendations"
         >
-          <span data-t="toggle" className={`relative block h-[16px] w-[36px] rounded-full transition-colors duration-300 ${ui.ai ? 'bg-fp-indigo-line' : 'bg-fp-line-strong'}`}>
+          <span data-t="toggle" {...act} aria-pressed={act.role ? ui.ai : undefined} aria-label={act.role ? 'AI recommendations' : undefined} className={`relative block h-[16px] w-[36px] rounded-full transition-colors duration-300 ${ui.ai ? 'bg-fp-indigo-line' : 'bg-fp-line-strong'}`}>
             <motion.span
               className={`absolute top-1/2 block h-[20px] w-[20px] -translate-y-1/2 rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.25)] ${ui.ai ? 'bg-fp-indigo' : 'bg-white'}`}
               initial={false}
@@ -600,17 +671,22 @@ function SetupStep({ ui, hover, reduced }: { ui: FlowUI; hover: string | null; r
 /* ---------- drawer (from the Create Event Drawer frame) ---------- */
 
 function Drawer({ ui, hover, reduced }: { ui: FlowUI; hover: string | null; reduced: boolean }) {
+  const act = useAct()
+  const live = useContext(FlowInteractiveContext)
   const tr = { duration: reduced ? 0 : 0.45, ease: EASE_DECK }
   return (
     <>
       <motion.div className={`absolute inset-0 z-20 bg-black/50 ${ui.drawer ? '' : 'pointer-events-none'}`} initial={false} animate={{ opacity: ui.drawer ? 1 : 0 }} transition={tr} />
-      <motion.div className="absolute inset-y-0 right-0 z-20 flex w-[420px] flex-col gap-[10px] bg-white" initial={false} animate={{ x: ui.drawer ? 0 : 440 }} transition={tr}>
+      <motion.div className="absolute inset-y-0 right-0 z-20 flex w-[420px] flex-col gap-[10px] bg-white" inert={!ui.drawer} initial={false} animate={{ x: ui.drawer ? 0 : 440 }} transition={tr}>
         <div className="flex items-center gap-[10px] p-[24px]">
           <p className="m-0 flex-1 text-[18px] font-bold tracking-[-0.27px] text-black">Create Event</p>
-          <span className="grid h-[32px] w-[32px] place-items-center">
+          <span data-t="close" {...act} aria-label={act.role ? 'Close' : undefined} className={`grid h-[32px] w-[32px] place-items-center rounded-[6px] transition-colors duration-150 ${hover === 'close' ? 'bg-fp-hover' : ''}`}>
             <Img name="close" size={14} />
           </span>
         </div>
+        {live ? (
+          <LiveDrawerBody ui={ui} />
+        ) : (
         <div className="flex flex-1 flex-col gap-[24px] overflow-hidden px-[24px]">
           <Field label="Event name" required>
             <Input t="name" value={ui.name} focus={ui.focus === 'name'} placeholder="e.g. “Booked Appt” or “Checkout: Submit Order”" />
@@ -656,8 +732,9 @@ function Drawer({ ui, hover, reduced }: { ui: FlowUI; hover: string | null; redu
             </div>
           </div>
         </div>
+        )}
         <div className="flex justify-end gap-[10px] border-t border-fp-line bg-white px-[24px] py-[12px]">
-          <Button kind="outline" size="md" hover={hover}>
+          <Button t="cancel" kind="outline" size="md" hover={hover}>
             Cancel
           </Button>
           <Button t="save" kind="primary" size="md" hover={hover}>
@@ -685,7 +762,36 @@ function Field({ label, required, aside, children }: { label: string; required?:
 }
 
 /** A drawer text field, 40px tall. `grow` fills a row beside another control (flex-1 in a column would collapse its height). */
-function Input({ t, value, focus, placeholder, grow = false }: { t: string; value: string; focus: boolean; placeholder: string; grow?: boolean }) {
+function Input({ t, value, focus, placeholder, grow = false, label }: { t: string; value: string; focus: boolean; placeholder: string; grow?: boolean; label?: string }) {
+  const live = useContext(FlowInteractiveContext)
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (live && focus && document.activeElement !== ref.current) ref.current?.focus({ preventScroll: true })
+  }, [live, focus])
+  if (live) {
+    const field = t as 'name' | 'selector'
+    return (
+      <div
+        data-t={t}
+        className={`flex h-[40px] ${grow ? 'min-w-0 flex-1' : 'w-full flex-none'} items-center rounded-[8px] border px-[12px] text-[12px] transition-[border-color,box-shadow] duration-200 ${focus ? 'border-fp-indigo shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-fp-indigo)_15%,transparent)]' : 'border-fp-input'}`}
+      >
+        <input
+          ref={ref}
+          value={value}
+          placeholder={placeholder}
+          aria-label={label ?? (field === 'name' ? 'Event name' : 'CSS selector')}
+          spellCheck={false}
+          autoComplete="off"
+          onChange={(e) => live.type(field, e.target.value)}
+          onFocus={() => live.focus(field)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') live.submit(field)
+          }}
+          className="w-full min-w-0 border-0 bg-transparent p-0 text-[12px] text-fp-ink outline-none focus-visible:outline-none placeholder:text-fp-muted"
+        />
+      </div>
+    )
+  }
   return (
     <div
       data-t={t}
@@ -697,12 +803,221 @@ function Input({ t, value, focus, placeholder, grow = false }: { t: string; valu
   )
 }
 
-const Select = ({ value, className = '' }: { value: string; className?: string }) => (
-  <div className={`flex h-[40px] items-center gap-[10px] rounded-[8px] border border-fp-input bg-white px-[12px] text-[12px] ${className}`}>
-    <span className="flex-1">{value}</span>
-    <Chevron />
-  </div>
-)
+/** A dropdown. With `options` and `onChange` in prototype mode, a real (native) select sits over it. */
+function Select({ value, className = '', options, onChange, label }: { value: string; className?: string; options?: string[]; onChange?: (v: string) => void; label?: string }) {
+  const live = useContext(FlowInteractiveContext)
+  const real = live && options && onChange
+  return (
+    <div className={`relative flex h-[40px] items-center gap-[10px] rounded-[8px] border border-fp-input bg-white px-[12px] text-[12px] ${real ? 'focus-within:border-fp-indigo hover:bg-fp-hover' : ''} ${className}`}>
+      <span className="flex-1 truncate">{value}</span>
+      <Chevron />
+      {real && (
+        <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+          {options.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Something to press, in prototype mode only: a local control (it handles itself, `onPress`) or, with `t`, a
+ * target the prototype handles through data-t. Display only otherwise.
+ */
+function Press({ t, onPress, label, className = '', children }: { t?: string; onPress?: () => void; label?: string; className?: string; children: ReactNode }) {
+  const live = useContext(FlowInteractiveContext)
+  if (!live) return <span className={className}>{children}</span>
+  return (
+    <span
+      data-t={t}
+      role="button"
+      tabIndex={0}
+      aria-label={label}
+      onClick={onPress}
+      onKeyDown={(e) => {
+        if (onPress && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault()
+          onPress()
+        }
+      }}
+      className={`cursor-pointer ${className}`}
+    >
+      {children}
+    </span>
+  )
+}
+
+/** A small on / off switch (Event Destinations). */
+function Switch({ on, onPress, label }: { on: boolean; onPress?: () => void; label: string }) {
+  return (
+    <Press onPress={onPress} label={label} className={`flex w-[32px] rounded-full p-[2px] transition-colors duration-200 ${on ? 'bg-fp-indigo' : 'bg-fp-faint'}`}>
+      <span aria-hidden="true" className={`block h-[14px] w-[14px] rounded-full bg-white shadow-[0_1px_1px_rgba(0,0,0,0.06)] transition-transform duration-200 ${on ? 'translate-x-[14px]' : ''}`} />
+    </Press>
+  )
+}
+
+/* ---------- the Create Event drawer, live (prototype mode) ---------- */
+
+/*
+  Fields after Freshpaint's docs (documentation.freshpaint.io, Event Library, Event Definition Filters, Setting up
+  Properties; read through search excerpts, the pages need a login): an event has a name, a library and event
+  type, a CSS selector or URL path, an optional description, and optional filters. Web event types are Click,
+  Pageview, Form Submission and Change. Pageviews match the URL path (no domain, * as a wildcard); the others match
+  a CSS selector, where commas mean OR. Filters narrow an event to a page, domain, browser or device ID. Dynamic
+  properties attach a value each time the event fires: the text of a CSS selector's element, or what a JavaScript
+  function body returns; not retroactive, values up to 255 characters.
+*/
+const LIBRARIES = ['Web']
+const EVENT_TYPES = ['Click', 'Pageview', 'Form Submission', 'Change']
+const FILTER_PROPS = ['URL path', 'Domain', 'Browser', 'Device ID']
+const FILTER_OPS = ['is', 'is not']
+const FILTER_HINT: Record<string, string> = { 'URL path': 'e.g. /book/*', Domain: 'e.g. example.com', Browser: 'e.g. Chrome', 'Device ID': 'Device ID' }
+const PROP_KINDS = ['CSS selector', 'JavaScript']
+
+type Filter = { id: number; prop: string; op: string; value: string }
+type DynProp = { id: number; name: string; kind: string; value: string }
+
+const fieldBox = 'w-full rounded-[8px] border border-fp-input bg-white px-[12px] text-[12px] text-fp-ink outline-none placeholder:text-fp-muted focus:border-fp-indigo focus-visible:outline-none'
+
+function LiveDrawerBody({ ui }: { ui: FlowUI }) {
+  const [library, setLibrary] = useState('Web')
+  const [type, setType] = useState('Click')
+  const [desc, setDesc] = useState('')
+  const [filters, setFilters] = useState<Filter[]>([])
+  const [props, setProps] = useState<DynProp[]>([])
+  const [dest, setDest] = useState<Record<string, boolean>>({})
+  const [whatsThis, setWhatsThis] = useState(false)
+  const nextId = useRef(1)
+  const scroller = useRef<HTMLDivElement>(null)
+  // a fresh form every time the drawer opens
+  useEffect(() => {
+    if (!ui.drawer) return
+    setLibrary('Web')
+    setType('Click')
+    setDesc('')
+    setFilters([])
+    setProps([])
+    setDest({})
+    setWhatsThis(false)
+    scroller.current?.scrollTo({ top: 0 })
+  }, [ui.drawer])
+  const pageview = type === 'Pageview'
+  const id = () => nextId.current++
+  const patchFilter = (fid: number, p: Partial<Filter>) => setFilters((l) => l.map((f) => (f.id === fid ? { ...f, ...p } : f)))
+  const patchProp = (pid: number, p: Partial<DynProp>) => setProps((l) => l.map((d) => (d.id === pid ? { ...d, ...p } : d)))
+
+  return (
+    <div ref={scroller} className="flex flex-1 flex-col gap-[24px] overflow-y-auto overscroll-contain px-[24px] pb-[24px]">
+      <Field label="Event name" required>
+        <Input t="name" value={ui.name} focus={ui.focus === 'name'} placeholder="e.g. “Booked Appt” or “Checkout: Submit Order”" />
+      </Field>
+      <div className="flex flex-col gap-[8px]">
+        <div className="flex items-center justify-between font-semibold">
+          <span className="text-[12px] text-black">Library</span>
+          <Press onPress={() => setWhatsThis((v) => !v)} className="text-[10px] text-fp-indigo hover:underline">
+            Whats this?
+          </Press>
+        </div>
+        <Select value={library} options={LIBRARIES} onChange={setLibrary} label="Library" />
+        {whatsThis && <p className="m-0 rounded-[8px] bg-fp-indigo-tint px-[12px] py-[10px] text-[12px] leading-[17px] text-fp-ink-2">Where the event is captured. Web events come from the Freshpaint script on your site.</p>}
+      </div>
+      <Field label="Event type">
+        <Select value={type} options={EVENT_TYPES} onChange={setType} label="Event type" />
+      </Field>
+      <Field label={pageview ? 'URL path' : 'CSS selector'} required>
+        <div className="flex gap-[10px]">
+          <Input
+            t="selector"
+            grow
+            label={pageview ? 'URL path' : 'CSS selector'}
+            value={ui.selector}
+            focus={ui.focus === 'selector'}
+            placeholder={pageview ? 'e.g. /appointments/confirmed' : 'e.g. button[data-action=”book”]'}
+          />
+          {!pageview && (
+            <Press t="soon:Visual Tagger" className="flex h-[40px] flex-none items-center rounded-[8px] bg-fp-tagger px-[12px] text-[12px] font-semibold hover:brightness-95">
+              Use Visual Tagger
+            </Press>
+          )}
+        </div>
+        <p className="m-0 text-[11px] leading-[15px] text-fp-muted">
+          {pageview ? 'The path only, without the domain. Use * to match any characters, like /book/*.' : 'Separate selectors with commas to match any of them.'}
+        </p>
+      </Field>
+      <Field label="Description">
+        <textarea
+          value={desc}
+          onChange={(e) => setDesc(e.target.value)}
+          aria-label="Description"
+          placeholder="e.g. “Fires when a user completes the appointment confirmation step”"
+          className={`${fieldBox} h-[80px] resize-none py-[10px] leading-[17px]`}
+        />
+      </Field>
+
+      <div className="flex flex-col gap-[6px] text-[12px]">
+        {filters.length > 0 && <p className="m-0 font-semibold text-black">Filters</p>}
+        {filters.map((f) => (
+          <div key={f.id} className="flex items-center gap-[6px]">
+            <Select className="h-[36px] w-[112px] flex-none" value={f.prop} options={FILTER_PROPS} onChange={(v) => patchFilter(f.id, { prop: v })} label="Filter property" />
+            <Select className="h-[36px] w-[72px] flex-none" value={f.op} options={FILTER_OPS} onChange={(v) => patchFilter(f.id, { op: v })} label="Filter operator" />
+            <input value={f.value} onChange={(e) => patchFilter(f.id, { value: e.target.value })} aria-label="Filter value" placeholder={FILTER_HINT[f.prop]} className={`${fieldBox} h-[36px] min-w-0 flex-1`} />
+            <Press onPress={() => setFilters((l) => l.filter((x) => x.id !== f.id))} label="Remove filter" className="grid h-[28px] w-[28px] flex-none place-items-center rounded-[6px] hover:bg-fp-hover">
+              <Img name="close" size={10} />
+            </Press>
+          </div>
+        ))}
+        <Press onPress={() => setFilters((l) => [...l, { id: id(), prop: 'URL path', op: 'is', value: '' }])} className="h-[39px] rounded-[8px] border border-fp-input p-[12px] font-semibold text-black hover:bg-fp-hover">
+          + Add filter
+        </Press>
+        {props.length > 0 && <p className="m-0 mt-[12px] font-semibold text-black">Dynamic properties</p>}
+        {props.map((d) => (
+          <div key={d.id} className="flex flex-col gap-[6px] rounded-[8px] border border-fp-line p-[10px]">
+            <div className="flex items-center gap-[6px]">
+              <input value={d.name} onChange={(e) => patchProp(d.id, { name: e.target.value })} aria-label="Property name" placeholder="Property name" className={`${fieldBox} h-[36px] min-w-0 flex-1`} />
+              <Select className="h-[36px] w-[136px] flex-none" value={d.kind} options={PROP_KINDS} onChange={(v) => patchProp(d.id, { kind: v, value: '' })} label="Property type" />
+              <Press onPress={() => setProps((l) => l.filter((x) => x.id !== d.id))} label="Remove property" className="grid h-[28px] w-[28px] flex-none place-items-center rounded-[6px] hover:bg-fp-hover">
+                <Img name="close" size={10} />
+              </Press>
+            </div>
+            {d.kind === 'CSS selector' ? (
+              <input value={d.value} onChange={(e) => patchProp(d.id, { value: e.target.value })} aria-label="Property CSS selector" placeholder="Element whose text to capture, e.g. .appointment-type" className={`${fieldBox} h-[36px]`} />
+            ) : (
+              <textarea value={d.value} onChange={(e) => patchProp(d.id, { value: e.target.value })} aria-label="Property JavaScript" placeholder="Function body that returns the value" className={`${fieldBox} h-[64px] resize-none py-[8px] font-mono text-[11px]`} />
+            )}
+          </div>
+        ))}
+        {props.length > 0 && <p className="m-0 text-[11px] leading-[15px] text-fp-muted">Captured each time the event fires, from then on (not retroactive). Values up to 255 characters.</p>}
+        <Press onPress={() => setProps((l) => [...l, { id: id(), name: '', kind: 'CSS selector', value: '' }])} className="h-[39px] rounded-[8px] border border-fp-input p-[12px] font-semibold text-black hover:bg-fp-hover">
+          + Add dynamic property
+        </Press>
+      </div>
+
+      <div className="flex flex-col gap-[20px] border-t border-fp-line pt-[24px]">
+        <p className="m-0 text-[14px] font-semibold text-black">Event Destinations</p>
+        <div className="flex flex-col gap-[4px]">
+          {(
+            [
+              ['meta', 'Facebook Conversions API'],
+              ['google-ads', 'Google Ads'],
+            ] as const
+          ).map(([logo, label]) => (
+            <div key={label} className="flex h-[56px] items-center gap-[10px] rounded-[8px] border border-fp-input p-[12px]">
+              <span className="grid h-[20px] w-[20px] place-items-center">
+                <PlatformLogo name={logo} />
+              </span>
+              <span className="flex-1 text-[12px] text-black">{label}</span>
+              <Switch on={!!dest[label]} onPress={() => setDest((d) => ({ ...d, [label]: !d[label] }))} label={`Send to ${label}`} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
 
 /* ---------- waiting room ---------- */
 
@@ -783,10 +1098,10 @@ export function WaitingRoom({ reduced, events = [{ name: EVENT_NAME, funnel: 'lo
       <ProcessingCard reduced={reduced} className={compact ? 'mt-[24px] py-[24px]' : 'mt-[40px] py-[40px]'} />
       <div className={`flex items-center justify-between ${compact ? 'mt-[24px]' : 'mt-[40px]'}`}>
         <span className="text-[16px] font-semibold">Events being tracked</span>
-        <span className="flex h-[36px] items-center gap-[6px] rounded-[6px] border border-fp-line-strong bg-white px-[12px] font-fp-ui text-[12px] font-medium">
+        <Press t="manage" className="flex h-[36px] items-center gap-[6px] rounded-[6px] border border-fp-line-strong bg-white px-[12px] font-fp-ui text-[12px] font-medium hover:bg-fp-hover">
           <Gear />
           Manage conversions
-        </span>
+        </Press>
       </div>
       <div className="mt-[16px]">
         <TrackedEvents events={events} reduced={reduced} />
@@ -862,6 +1177,7 @@ const UNPAID: { name: string; values: string[] }[] = [
   { name: 'Referral', values: ['10,331', '300', '0', '0', '—', '—'] },
 ]
 const TOTALS = ['200,985', '20,690.60', '5,523.20', '2,442.20', '—', '—']
+const RANGE_LABEL: Record<string, string> = { '7D': 'Last 7 days', '30D': 'Last 30 days', '3M': 'Last 3 months', '6M': 'Last 6 months', '12M': 'Last 12 months' }
 
 /**
  * Optional build-up for the dashboard (05 Impact, "The result"): with a provider, each section starts as a
@@ -928,6 +1244,8 @@ export function Dashboard({
   reduced,
   scrollSeconds = DASHBOARD_SCROLL,
   scrollDelay = 0,
+  data,
+  ai = true,
 }: {
   scroll: boolean
   aiCollapsed: boolean
@@ -935,7 +1253,24 @@ export function Dashboard({
   reduced: boolean
   scrollSeconds?: number
   scrollDelay?: number
+  /** Prototype mode: the page reflects what was set up, and scrolls by hand from the start. */
+  data?: FlowData
+  ai?: boolean
 }) {
+  const manual = !!data
+  const act = useAct()
+  const lowCount = data ? data.events.filter((e) => e.funnel === 'low').length : 1
+  const connected = data?.connected ?? []
+  const left = PAID.filter((p) => !connected.includes(p.logo))
+  // setup progress: the two required steps, plus ad sources and AI
+  const done = 2 + (connected.length ? 1 : 0) + (ai ? 1 : 0)
+  // the page's own controls (prototype mode)
+  const [groupBy, setGroupBy] = useState('Source & campaign')
+  const [model, setModel] = useState('Last touch')
+  const [range, setRange] = useState('30D')
+  const [scale, setScale] = useState<'Linear' | '%'>('%')
+  const [query, setQuery] = useState('')
+  const match = (name: string) => name.toLowerCase().includes(query.trim().toLowerCase())
   const ref = useRef<HTMLDivElement>(null)
   const pane = useRef<HTMLDivElement>(null)
   const [travel, setTravel] = useState(0)
@@ -945,19 +1280,20 @@ export function Dashboard({
   }, [scroll])
   // once the scripted scroll has finished, the reader can scroll the page themselves (Kyle, 2026-11-04): the
   // transform hands over to a real scroll position at the same spot, so nothing jumps
-  const [free, setFree] = useState(false)
+  const [free, setFree] = useState(manual)
   useEffect(() => {
-    if (!scroll) setFree(false)
+    if (manual) setFree(true)
+    else if (!scroll) setFree(false)
     else if (reduced) setFree(true)
-  }, [scroll, reduced])
+  }, [manual, scroll, reduced])
   useLayoutEffect(() => {
-    if (free && pane.current && !reduced) pane.current.scrollTop = travel
-  }, [free, travel, reduced])
+    if (free && pane.current && !reduced && !manual) pane.current.scrollTop = travel
+  }, [free, travel, reduced, manual])
   return (
     <div
       ref={pane}
       className={`dash-pane overflow-x-hidden ${free ? 'overflow-y-auto overscroll-contain' : 'overflow-y-hidden'}`}
-      style={{ height: PAGE_H }}
+      style={{ height: manual ? '100%' : PAGE_H }}
       onWheel={free ? (e) => e.stopPropagation() : undefined}
     >
     <motion.div
@@ -975,35 +1311,43 @@ export function Dashboard({
       <div className="flex items-center justify-between">
         <span className="text-[30px] font-semibold tracking-[-0.6px]">Attribution</span>
         <span className="flex overflow-hidden rounded-[6px] border border-fp-line bg-white text-[12px] font-medium">
-          {['1 low-funnel', '0 of 3 sources connected', 'AI on'].map((c, i) => (
+          {[`${lowCount} low-funnel`, `${connected.length} of 3 sources connected`, ai ? 'AI on' : 'AI off'].map((c, i) => (
             <span key={c} className={`flex items-center gap-[6px] px-[12px] py-[8px] ${i ? 'border-l border-fp-line' : ''}`}>
-              <span className={`block h-[7px] w-[7px] rounded-full ${i === 2 ? 'bg-fp-green' : 'bg-fp-indigo-soft'}`} />
+              <span className={`block h-[7px] w-[7px] rounded-full ${i === 2 ? (ai ? 'bg-fp-green' : 'bg-fp-faint') : 'bg-fp-indigo-soft'}`} />
               {c}
             </span>
           ))}
         </span>
       </div>
+      {done < 4 && (
       <Resolve order={0} className="mt-[22px]">
       <div className="flex items-center gap-[14px] rounded-[10px] border border-fp-line bg-white px-[16px] py-[14px]">
         <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
           <circle cx="13" cy="13" r="10" fill="none" className="stroke-fp-line" strokeWidth="3" />
-          <circle cx="13" cy="13" r="10" fill="none" className="stroke-fp-green" strokeWidth="3" strokeDasharray="47 63" transform="rotate(-90 13 13)" strokeLinecap="round" />
+          <circle cx="13" cy="13" r="10" fill="none" className="stroke-fp-green" strokeWidth="3" strokeDasharray={`${(62.8 * done) / 4} 63`} transform="rotate(-90 13 13)" strokeLinecap="round" />
         </svg>
         <span className="flex flex-col">
           <span className="text-[13px] font-semibold">Finish setting up attribution</span>
-          <span className="text-[11.5px] text-fp-muted">75% complete • Connect ad sources to get the full picture</span>
+          <span className="text-[11.5px] text-fp-muted">
+            {done * 25}% complete{connected.length ? '' : ' • Connect ad sources to get the full picture'}
+          </span>
         </span>
-        <span className="ml-auto text-[12.5px] font-semibold text-fp-indigo">Resume setup ›</span>
+        <span data-t="resume" {...act} className={`ml-auto rounded-[6px] px-[6px] py-[3px] text-[12.5px] font-semibold text-fp-indigo transition-colors duration-150 ${hover === 'resume' ? 'bg-fp-indigo-tint' : ''}`}>Resume setup ›</span>
       </div>
       </Resolve>
+      )}
       <div className="mt-[22px] flex gap-[20px] border-b border-fp-line text-[12.5px]">
         <span className="border-b-2 border-fp-indigo pb-[8px] font-semibold text-fp-indigo">Overview</span>
-        <span className="pb-[8px] text-fp-muted">Journeys</span>
+        <Press t="soon:Journeys" className="pb-[8px] text-fp-muted hover:text-fp-ink">
+          Journeys
+        </Press>
       </div>
 
-      <Resolve order={1} className="mt-[24px]">
-        <AiWaiting collapsed={aiCollapsed} hover={hover} reduced={reduced} />
-      </Resolve>
+      {ai && (
+        <Resolve order={1} className="mt-[24px]">
+          <AiWaiting collapsed={aiCollapsed} hover={hover} reduced={reduced} />
+        </Resolve>
+      )}
 
       {/* filters */}
       <Resolve order={2} className="mt-[28px]">
@@ -1011,20 +1355,25 @@ export function Dashboard({
         <span className="flex gap-[16px]">
           <span className="flex flex-col gap-[6px] text-[11px] text-fp-muted">
             Group results by
-            <Select value="Source & campaign" className="h-[34px] w-[190px]" />
+            <Select value={groupBy} options={['Source & campaign', 'Source']} onChange={setGroupBy} label="Group results by" className="h-[34px] w-[190px]" />
           </span>
           <span className="flex flex-col gap-[6px] text-[11px] text-fp-muted">
             Attribution model
-            <Select value="Last touch" className="h-[34px] w-[190px]" />
+            <Select value={model} options={['Last touch', 'First touch', 'Linear']} onChange={setModel} label="Attribution model" className="h-[34px] w-[190px]" />
           </span>
         </span>
         <span className="flex items-center gap-[4px] rounded-[8px] border border-fp-line bg-white p-[4px] text-[11.5px] text-fp-muted">
           {['Custom', '7D', '30D', '3M', '6M', '12M'].map((r) => (
-            <span key={r} className={`rounded-[6px] px-[9px] py-[5px] ${r === '30D' ? 'bg-fp-indigo-tint font-semibold text-fp-indigo' : ''}`}>
+            <Press
+              key={r}
+              t={r === 'Custom' ? 'soon:Custom date range' : undefined}
+              onPress={r === 'Custom' ? undefined : () => setRange(r)}
+              className={`rounded-[6px] px-[9px] py-[5px] ${r === range ? 'bg-fp-indigo-tint font-semibold text-fp-indigo' : 'hover:bg-fp-hover'}`}
+            >
               {r}
-            </span>
+            </Press>
           ))}
-          <span className="px-[8px]">Last 30 days</span>
+          <span className="px-[8px]">{RANGE_LABEL[range]}</span>
         </span>
       </div>
       </Resolve>
@@ -1035,8 +1384,11 @@ export function Dashboard({
         <div className="flex items-center justify-between">
           <span className="text-[14px] font-semibold">Source performance</span>
           <span className="flex rounded-[6px] border border-fp-line text-[11px]">
-            <span className="px-[8px] py-[3px] text-fp-muted">Linear</span>
-            <span className="border-l border-fp-line bg-fp-indigo-tint px-[8px] py-[3px] font-semibold text-fp-indigo">%</span>
+            {(['Linear', '%'] as const).map((m, i) => (
+              <Press key={m} onPress={() => setScale(m)} className={`px-[8px] py-[3px] ${i ? 'border-l border-fp-line' : ''} ${scale === m ? 'bg-fp-indigo-tint font-semibold text-fp-indigo' : 'text-fp-muted hover:bg-fp-hover'}`}>
+                {m}
+              </Press>
+            ))}
           </span>
         </div>
         <div className="mt-[18px] flex h-[300px] items-end gap-[90px] border-b border-fp-line px-[60px]">
@@ -1070,6 +1422,7 @@ export function Dashboard({
       </Resolve>
 
       {/* unlock spend: the way back to the skipped step (after Kyle's reference: gradient, caret pointing at the table) */}
+      {left.length > 0 && (
       <Resolve order={4} className="mt-[36px]">
       <div className="relative flex items-center gap-[8px] rounded-[12px] bg-linear-to-r from-fp-indigo to-fp-indigo-soft px-[20px] py-[20px] text-white">
         <span className="grid h-[38px] w-[38px] flex-none place-items-center rounded-full bg-white/25">
@@ -1078,7 +1431,7 @@ export function Dashboard({
         <span className="mr-[8px] flex flex-1 flex-col gap-[5px]">
           <span className="text-[16px] font-semibold">Unlock spend & CPA on your ad sources</span>
           <span className="text-[12px] leading-[17px] text-white/90">
-            Connecting your ad platforms unlocks campaign-level data, spend, and CPA, so you can see which campaigns actually pay off. <b className="font-semibold text-white">3 platforms left to connect.</b>
+            Connecting your ad platforms unlocks campaign-level data, spend, and CPA, so you can see which campaigns actually pay off. <b className="font-semibold text-white">{left.length} {left.length === 1 ? 'platform' : 'platforms'} left to connect.</b>
           </span>
         </span>
         {(
@@ -1087,34 +1440,55 @@ export function Dashboard({
             ['meta', 'Meta Ads'],
             ['google-ads', 'Google Ads'],
           ] as const
-        ).map(([logo, name]) => (
-          <span key={name} className="flex h-[36px] flex-none items-center gap-[6px] rounded-[6px] bg-white px-[9px] text-[12px] font-medium text-fp-indigo">
+        )
+          .filter(([logo]) => !connected.includes(logo))
+          .map(([logo, name]) => (
+          <Press key={name} t={`connect:${logo}`} className="flex h-[36px] flex-none items-center gap-[6px] rounded-[6px] bg-white px-[9px] text-[12px] font-medium text-fp-indigo hover:bg-fp-indigo-tint">
             <PlatformLogo name={logo} scale={0.85} />
             Connect {name}
-          </span>
+          </Press>
         ))}
-        <span className="flex h-[36px] flex-none items-center rounded-[6px] border border-white/80 px-[9px] text-[12px] font-medium">+ 3 more sources</span>
+        <Press t="soon:More ad sources" className="flex h-[36px] flex-none items-center rounded-[6px] border border-white/80 px-[9px] text-[12px] font-medium hover:bg-white/10">
+          + 3 more sources
+        </Press>
         <span className="absolute -bottom-[9px] left-[44px] h-0 w-0 border-x-[10px] border-t-[10px] border-x-transparent border-t-fp-indigo" aria-hidden="true" />
       </div>
       </Resolve>
+      )}
 
       {/* source table */}
-      <Resolve order={5} className="mt-[10px]">
+      <Resolve order={5} className={left.length ? 'mt-[10px]' : 'mt-[36px]'}>
       <div className="rounded-[10px] border border-fp-line bg-white">
         <div className="flex items-center justify-between px-[16px] py-[14px]">
-          <span className="flex h-[32px] w-[220px] items-center rounded-[6px] border border-fp-line px-[10px] text-[11.5px] text-fp-muted">Search sources or campaigns</span>
-          <span className="flex h-[32px] items-center rounded-[6px] border border-fp-line-strong px-[12px] font-fp-ui text-[11.5px] font-medium">Export CSV</span>
+          {manual ? (
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search sources or campaigns"
+              placeholder="Search sources or campaigns"
+              className="h-[32px] w-[220px] rounded-[6px] border border-fp-line bg-white px-[10px] text-[11.5px] text-fp-ink outline-none placeholder:text-fp-muted focus:border-fp-indigo focus-visible:outline-none"
+            />
+          ) : (
+            <span className="flex h-[32px] w-[220px] items-center rounded-[6px] border border-fp-line px-[10px] text-[11.5px] text-fp-muted">Search sources or campaigns</span>
+          )}
+          <Press t="soon:Export CSV" className="flex h-[32px] items-center rounded-[6px] border border-fp-line-strong px-[12px] font-fp-ui text-[11.5px] font-medium hover:bg-fp-hover">
+            Export CSV
+          </Press>
         </div>
         <TableRow head cells={['Source', ...COLS]} />
         <SectionLabel>Paid</SectionLabel>
-        {PAID.map((p) => (
+        {PAID.filter((p) => match(p.name)).map((p) => (
           <TableRow
             key={p.name}
             cells={[
               <span key="n" className="flex items-center gap-[8px]">
                 <PlatformLogo name={p.logo} scale={0.85} />
                 {p.name}
-                <span className="rounded-full border border-fp-indigo-line px-[7px] py-[1px] text-[10.5px] font-medium text-fp-indigo">Connect</span>
+                {!connected.includes(p.logo) && (
+                  <Press t={`connect:${p.logo}`} className="rounded-full border border-fp-indigo-line px-[7px] py-[1px] text-[10.5px] font-medium text-fp-indigo hover:bg-fp-indigo-tint">
+                    Connect
+                  </Press>
+                )}
               </span>,
               ...p.values,
               <Lock key="c" muted />,
@@ -1123,7 +1497,7 @@ export function Dashboard({
           />
         ))}
         <SectionLabel>Unpaid</SectionLabel>
-        {UNPAID.map((u) => (
+        {UNPAID.filter((u) => match(u.name)).map((u) => (
           <TableRow key={u.name} cells={[u.name, ...u.values]} />
         ))}
         <TableRow total cells={['Totals', ...TOTALS]} />
@@ -1141,11 +1515,14 @@ export function Dashboard({
  * the content under the stage's scale).
  */
 function AiWaiting({ collapsed, hover, reduced }: { collapsed: boolean; hover: string | null; reduced: boolean }) {
+  const act = useAct()
   const tr = { duration: reduced ? 0 : 0.45, ease: EASE_DECK }
   return (
     <motion.div className="relative overflow-hidden rounded-[12px] border border-fp-line bg-white" initial={false} animate={{ height: collapsed ? 54 : 316 }} transition={tr}>
       <span
         data-t="hide"
+        {...act}
+        aria-expanded={act.role ? !collapsed : undefined}
         className={`absolute right-[28px] flex items-center gap-[6px] rounded-[6px] px-[8px] py-[5px] text-[13px] font-semibold transition-[background-color,top] duration-200 ${hover === 'hide' ? 'bg-fp-hover' : ''}`}
         style={{ top: collapsed ? 12 : 30 }}
       >
@@ -1208,8 +1585,13 @@ const Gear = () => (
     <circle cx="12" cy="12" r="3" />
   </svg>
 )
+const Check = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" {...line} strokeWidth={2.2}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+)
 const Trash = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" className="mr-[8px] text-fp-ink" {...line}>
+  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" className="text-fp-ink" {...line}>
     <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" />
   </svg>
 )
