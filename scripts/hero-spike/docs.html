@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- SPIKE (throwaway): a detour for the tangle hero. The docs live outside the app, so no product shell: a long,
+     dense article about setting up Attribution. Mock text. 1512 x 982. -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1512px; height: 982px; overflow: hidden; background: #fff; font-family: Inter, sans-serif; color: #1e2125; }
+  .top { height: 60px; display: flex; align-items: center; gap: 28px; padding: 0 32px; border-bottom: 1px solid #e6e8eb; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+  .brand img { height: 22px; }
+  .brand small { font-weight: 500; color: #5d6875; font-size: 15px; padding-left: 10px; border-left: 1px solid #dde0e4; }
+  .search { margin-left: auto; width: 320px; height: 36px; border: 1px solid #dde0e4; border-radius: 8px; display: flex; align-items: center; padding: 0 12px; color: #8a929c; font-size: 13px; gap: 8px; }
+  .search kbd { margin-left: auto; font: 500 11px Inter; color: #8a929c; border: 1px solid #dde0e4; border-radius: 4px; padding: 1px 5px; }
+  .wrap { display: flex; height: 922px; }
+  nav { width: 280px; flex: none; border-right: 1px solid #eef0f2; padding: 24px 20px; font-size: 13.5px; color: #3d444c; }
+  nav h6 { font-size: 11px; font-weight: 600; color: #8a929c; letter-spacing: .6px; margin: 18px 0 8px; }
+  nav h6:first-child { margin-top: 0; }
+  nav a { display: block; padding: 6px 10px; border-radius: 6px; }
+  nav a.on { background: #eef0fa; color: #3f51b5; font-weight: 600; }
+  nav a.in { padding-left: 22px; }
+  main { flex: 1; padding: 40px 64px; overflow: hidden; }
+  .crumb { font-size: 13px; color: #5d6875; }
+  h1 { font-size: 34px; font-weight: 700; letter-spacing: -.4px; margin: 10px 0 8px; }
+  .meta { font-size: 13px; color: #8a929c; margin-bottom: 26px; }
+  h2 { font-size: 21px; font-weight: 700; margin: 26px 0 10px; }
+  p { font-size: 15px; line-height: 1.7; color: #3d444c; margin-bottom: 12px; max-width: 760px; }
+  code { font: 500 13px ui-monospace, Menlo, monospace; background: #f3f4f6; border-radius: 4px; padding: 1px 5px; }
+  .note { border-left: 3px solid #f0b429; background: #fffbea; padding: 12px 16px; font-size: 14px; line-height: 1.6; color: #5c4813; max-width: 760px; margin: 14px 0; border-radius: 0 6px 6px 0; }
+  ol { margin: 6px 0 12px 22px; font-size: 15px; line-height: 1.8; color: #3d444c; max-width: 740px; }
+  aside { width: 240px; flex: none; padding: 40px 24px; font-size: 13px; color: #5d6875; }
+  aside h6 { font-size: 11px; font-weight: 600; color: #8a929c; letter-spacing: .6px; margin-bottom: 10px; }
+  aside a { display: block; padding: 4px 0; }
+  aside a.on { color: #3f51b5; font-weight: 600; }
+</style></head><body>
+<div class="top"><span class="brand"><img src="../../public/assets/showing-team/logo.svg" alt="">Freshpaint<small>Docs</small></span><span>Guides</span><span>API reference</span><span>Changelog</span><span class="search">Search docs<kbd>⌘K</kbd></span></div>
+<div class="wrap">
+  <nav>
+    <h6>GETTING STARTED</h6><a>Install the SDK</a><a>Identify users</a><a>Consent</a>
+    <h6>EVENTS</h6><a>Event Library</a><a>Event Definition Filters</a><a>Setting up Properties</a><a>Visual Tagger</a>
+    <h6>INSIGHTS</h6><a class="on">Setting up Attribution</a><a class="in">Conversion events</a><a class="in">Ad sources</a><a class="in">Attribution models</a><a class="in">Recommendation Cards</a><a>Web Analytics</a><a>Funnels</a>
+    <h6>DESTINATIONS</h6><a>Google Ads</a><a>Facebook Conversions API</a><a>Microsoft Advertising</a>
+  </nav>
+  <main>
+    <div class="crumb">Insights › Attribution</div>
+    <h1>Setting up Attribution</h1>
+    <div class="meta">12 min read · Updated last month</div>
+    <p>Attribution matches the spend from your connected ad platforms to the conversions Freshpaint tracks on your site. Before the Attribution page can show anything, a few things have to be configured in other parts of the app, in a specific order. This guide walks through each of them.</p>
+    <div class="note">Attribution won't show data until at least one event is defined as a low-funnel conversion. Events must be created first, from the Events page.</div>
+    <h2>1. Create your events</h2>
+    <p>Go to <b>Events</b> in the sidebar and choose <b>Create Event</b>. Give the event a name, pick its library and type, and add a CSS selector for the element that fires it, for example <code>button[data-action="book"]</code>. Selectors separated by commas match any of them. You can also use the Visual Tagger to pick the element on your live site.</p>
+    <p>Events can't be created from the Attribution page. Once saved, return to Attribution from the sidebar under Insights.</p>
+    <h2>2. Define conversion events</h2>
+    <p>On the Attribution page, choose <b>Manage Conversions</b>. Select your mid-funnel and low-funnel events from the dropdowns. Low-funnel events should represent a completed conversion, such as a booked appointment. Some events may be flagged as unlikely to lead to a conversion.</p>
+    <ol><li>Open Manage Conversions from the top right of Attribution.</li><li>Choose events for each funnel stage, then Save.</li><li>Allow up to 24 hours for data to process.</li></ol>
+    <h2>3. Connect ad sources</h2>
+    <p>Go to <b>Sources</b> and connect each ad platform you spend on. After the platform's sign-in finishes, navigate back to Attribution from the sidebar.</p>
+  </main>
+  <aside><h6>ON THIS PAGE</h6><a class="on">Create your events</a><a>Define conversion events</a><a>Connect ad sources</a><a>Turn on AI</a><a>Troubleshooting</a><a>Still stuck? Book a call</a></aside>
+</div>
+</body></html>

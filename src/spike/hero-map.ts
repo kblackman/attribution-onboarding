@@ -55,7 +55,11 @@ type Step =
   | { k: 'sheetState'; src: string }
   | { k: 'accel' } // from here on, every trip runs a little quicker than the last
   | { k: 'end' }
-const SCRIPT: Step[] = [
+/** Title timing, to compare (Kyle, 2026-12-10): last = the trip, then the title (any click or key skips to it);
+ *  first = the title from the start, the trip plays smaller on the right; short = the trip at a quicker pace with a
+ *  condensed sheet, then the title. */
+const TITLE = (new URLSearchParams(location.search).get('title') ?? 'last') as 'last' | 'first' | 'short'
+const SCRIPT_FULL: Step[] = [
   { k: 'wait', d: 0.55 },
   { k: 'move', to: ADD_EVENT, d: 0.8 }, { k: 'click' },
   { k: 'fly', to: 'events', d: 1.2, route: 'c1' },
@@ -87,6 +91,16 @@ const SCRIPT: Step[] = [
   { k: 'wait', d: 0.5 },
   { k: 'end' },
 ]
+// short: open the sheet, one pick fills it (both events chosen, the warning), Save
+const SHEET_FULL_START = SCRIPT_FULL.findIndex((s) => s.k === 'sheet' && s.show)
+const SHEET_FULL_END = SCRIPT_FULL.findIndex((s) => s.k === 'sheet' && !s.show)
+const SCRIPT: Step[] = TITLE !== 'short' ? SCRIPT_FULL : [
+  ...SCRIPT_FULL.slice(0, SHEET_FULL_START + 1),
+  { k: 'wait', d: 0.2 },
+  { k: 'move', to: inSheet([354, 476]), d: 0.3 }, { k: 'click' }, { k: 'sheetState', src: 'hero-spike/sheet-filled.png' }, { k: 'wait', d: 0.35 },
+  { k: 'move', to: inSheet([1432, 883]), d: 0.3 }, { k: 'click' },
+  ...SCRIPT_FULL.slice(SHEET_FULL_END),
+]
 const CLICK = 0.12
 const PULL = 1.8 // the final pull-back to the whole map
 const TILT = 2.1
@@ -104,7 +118,7 @@ let typing = { t0: 1e9, t1: 1e9 }
 let T_END = 0
 {
   let t = 0, page: PageId = 'hub', pos: V2 = [1120, 780], pendingMid: { page: PageId; src: string }[] = []
-  let pace = 1, accel = false
+  let pace = TITLE === 'short' ? 0.62 : 1, accel = false
   cursorKeys.push({ t: 0, page, p: pos })
   for (const s of SCRIPT) {
     if (s.k === 'accel') accel = true
@@ -121,7 +135,7 @@ let T_END = 0
       flights.push({ t0: t, t1: t + d, from: page, to: s.to, route: s.route })
       for (const m of pendingMid) swaps.push({ ...m, t: t + d / 2 })
       pendingMid = []
-      if (accel) pace = Math.max(0.5, pace * 0.86)
+      if (accel) pace = Math.max(TITLE === 'short' ? 0.4 : 0.5, pace * 0.86)
       cursorKeys.push({ t, page, p: pos }); t += d; page = s.to; cursorKeys.push({ t, page, p: pos })
     }
     if (s.k === 'end') T_END = t
@@ -319,7 +333,9 @@ function loadTex(gl: WebGL2RenderingContext, src: string, aniso: EXT_texture_fil
 
 // ---------- camera (deterministic: a function of time) ----------
 /** Head-on on a page: the whole page with a little dark around it, so you can tell it sits in a space. */
-const headOnH = (aspect: number) => Math.max(PAGE.h, PAGE.w / aspect) * 1.07
+const TRIP_ZOOM = TITLE === 'first' ? 2.5 : 1 // first: the trip plays smaller, on the right, beside the title
+const TRIP_SHIFT = TITLE === 'first' ? 0.64 : 0
+const headOnH = (aspect: number) => Math.max(PAGE.h, PAGE.w / aspect) * 1.07 * TRIP_ZOOM
 interface Cam { x: number; y: number; h: number; yaw: number; pitch: number }
 function camAt(t: number, aspect: number): Cam {
   const H0 = headOnH(aspect)
@@ -329,7 +345,7 @@ function camAt(t: number, aspect: number): Cam {
     if (t <= f.t1) {
       const a = PAGES[f.from].at, b = PAGES[f.to].at, u = (t - f.t0) / (f.t1 - f.t0), k = travel(u)
       const dx = b[0] - a[0], dy = b[1] - a[1]
-      const peak = Math.max((Math.abs(dy) + PAGE.h) * 1.12, ((Math.abs(dx) + PAGE.w) / aspect) * 1.12)
+      const peak = Math.max((Math.abs(dy) + PAGE.h) * 1.12, ((Math.abs(dx) + PAGE.w) / aspect) * 1.12, H0 * 1.25)
       const lift = Math.pow(Math.sin(Math.PI * clamp01(u)), 0.85)
       return { x: lerp(a[0], b[0], k), y: lerp(a[1], b[1], k), h: lerp(H0, peak, lift), yaw: -Math.sign(dx) * 7 * lift, pitch: Math.sign(dy) * 5 * lift }
     }
@@ -342,6 +358,7 @@ function camAt(t: number, aspect: number): Cam {
   return { x: lerp(p[0], 0, k), y: lerp(p[1], 0, k), h: lerp(H0, wide, k), yaw: 0, pitch: 0 }
 }
 
+document.documentElement.classList.add(`title-${TITLE}`)
 export function startHeroMap(canvas: HTMLCanvasElement, cursorEl: HTMLElement, rippleEl: HTMLElement, onCard: (show: boolean) => void) {
   const gl = canvas.getContext('webgl2', { antialias: true })!
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic')
@@ -402,7 +419,7 @@ export function startHeroMap(canvas: HTMLCanvasElement, cursorEl: HTMLElement, r
     const bank = mul(mul(trans(cam.x, -cam.y, 0), mul(rot('y', cam.yaw), rot('x', cam.pitch))), trans(-cam.x, cam.y, 0))
     const tilt = mul(rot('z', 4 * k), mul(rot('y', 16 * k), rot('x', -7 * k)))
     const view = mul(trans(-cam.x, cam.y, -dist), mul(bank, tilt))
-    const M = mul(persp(aspect, dist * 0.15, dist * 8, 0.55 * k), view) // the tilted map sits right, clear of the title
+    const M = mul(persp(aspect, dist * 0.15, dist * 8, lerp(TRIP_SHIFT, 0.55, k)), view) // the tilted map sits right, clear of the title
     const wk = Math.pow(viewH / 1000, 0.62) // lines stay readable as the camera pulls back
 
     // ---- pages ----
@@ -529,7 +546,7 @@ export function startHeroMap(canvas: HTMLCanvasElement, cursorEl: HTMLElement, r
         const dx = nextKey.p[0] - key.p[0], dy = nextKey.p[1] - key.p[1], arc = Math.sin(Math.PI * u) * 0.08
         lx = key.p[0] + dx * u - dy * arc; ly = key.p[1] + dy * u + dx * arc
       }
-      return [cssW / 2 + (lx - PAGE.w / 2) * sc, cssH / 2 + (ly - PAGE.h / 2) * sc]
+      return [cssW / 2 + (TRIP_SHIFT * cssW) / 2 + (lx - PAGE.w / 2) * sc, cssH / 2 + (ly - PAGE.h / 2) * sc]
     }
     const [sx, sy] = cursorAt(t)
     const lastClick = clicks.filter((c) => c <= t).pop() ?? -9
@@ -542,7 +559,7 @@ export function startHeroMap(canvas: HTMLCanvasElement, cursorEl: HTMLElement, r
     const [rx, ry] = cursorAt(lastClick) // the ripple stays where the click happened
     rippleEl.style.transform = `translate(${rx}px, ${ry}px) scale(${(sc * 1.45 * (0.3 + rp * 1.1)).toFixed(3)})`
 
-    const show = t >= T_CARD
+    const show = TITLE === 'first' || t >= T_CARD
     if (show !== cardShown) { cardShown = show; onCard(show) }
   }
 
@@ -562,7 +579,11 @@ export function startHeroMap(canvas: HTMLCanvasElement, cursorEl: HTMLElement, r
   addEventListener('keydown', (e) => {
     if (e.key === 'r' || e.key === 'R') { t = 0; wake() }
     if (e.key === ' ') { paused = !paused; e.preventDefault(); wake() }
+    else if (e.key !== 'r' && e.key !== 'R') skip()
   })
+  // last: any click or key before the title jumps to the end frame (R and Space stay review keys)
+  function skip() { if (TITLE === 'last' && t < T_CARD) { t = T_CARD; wake() } }
+  addEventListener('pointerdown', skip)
   addEventListener('resize', wake)
   document.addEventListener('visibilitychange', wake)
   ;(window as unknown as { heroMap: object }).heroMap = { get t() { return t }, get drawing() { return raf !== 0 }, times: { T_END, T_PULL, T_TILT, T_CARD, flights, clicks }, seek: (x: number) => { t = x; wake() } }

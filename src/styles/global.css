@@ -373,3 +373,40 @@ body {
 .proto-toast { animation: proto-toast 2.4s ease both; }
 @keyframes proto-toast { 0% { opacity: 0; transform: translateY(8px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .proto-toast { animation: none; } }
+/* the deck's amber focus ring is the case study's chrome, not the product's: in the prototype, text fields keep
+   only their own indigo ring, and everything else focuses in the product's indigo */
+.proto :focus-visible { outline-color: var(--color-fp-indigo); }
+.proto input:focus-visible, .proto textarea:focus-visible { outline: none; }
+.proto select:focus-visible { outline: none; }
+.proto div:has(> select:focus-visible) { outline: 2px solid var(--color-fp-indigo); outline-offset: 2px; }
+
+/* the title screen's tangle (HeroTangle.tsx): the WebGL scene, its cursor, then a scrim and a progressive blur,
+   left to right, between the scene and the title (from Tiled Onboarding) */
+.tangle { position: absolute; inset: 0; overflow: hidden; }
+.tangle-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tangle-cursor, .tangle-ripple { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; will-change: transform, opacity; opacity: 0; }
+.tangle-cursor svg { display: block; translate: -3px -2px; filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.35)); }
+.tangle-ripple { width: 36px; height: 36px; margin: -18px 0 0 -18px; transform-origin: 18px 18px; border: 3px solid var(--color-fp-indigo); border-radius: 50%; }
+.tangle-scrim, .tangle-blur { position: absolute; inset: 0; opacity: 0; transition: opacity 1200ms cubic-bezier(.3, 0, .1, 1); }
+.tangle-scrim { background: linear-gradient(90deg, var(--color-page) 0%, color-mix(in srgb, var(--color-page) 94%, transparent) 40%, color-mix(in srgb, var(--color-page) 74%, transparent) 58%, color-mix(in srgb, var(--color-page) 30%, transparent) 73%, transparent 87%); }
+.tangle-blur > div { position: absolute; inset: 0; backdrop-filter: blur(var(--b)); -webkit-backdrop-filter: blur(var(--b));
+  mask-image: linear-gradient(90deg, #000 0%, #000 calc(var(--z) - 22%), transparent var(--z)); -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(var(--z) - 22%), transparent var(--z)); }
+.tangle[data-shown] .tangle-scrim, .tangle[data-shown] .tangle-blur { opacity: 1; }
+.tangle-title { position: relative; }
+/* phones: the title takes the whole width, so the scrim covers the screen from the top down instead */
+@media (max-width: 720px) {
+  .tangle-scrim { background: linear-gradient(180deg, color-mix(in srgb, var(--color-page) 55%, transparent) 0%, color-mix(in srgb, var(--color-page) 88%, transparent) 30%, color-mix(in srgb, var(--color-page) 88%, transparent) 75%, color-mix(in srgb, var(--color-page) 55%, transparent) 100%); }
+  .tangle-blur { display: none; }
+}
+
+/* the title glyph, ported from Tiled's slot: lands with the title, then the ECG line redraws every 5.5s */
+.hero-glyph { display: block; width: max(30px, calc(var(--u-hero) * 2.4)); height: max(30px, calc(var(--u-hero) * 2.4)); margin: 0 0 max(18px, calc(var(--u-hero) * 1.8)) 0.04em; color: var(--color-accent); filter: drop-shadow(0 0 0.5em color-mix(in srgb, var(--color-accent) 55%, transparent)); opacity: 0; transform: scale(0.6) rotate(-45deg); transition: opacity 300ms ease, transform 300ms ease; }
+.hero-glyph svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.tangle-title[data-shown] .hero-glyph { opacity: 1; transform: none; transition: opacity 1100ms cubic-bezier(.16, .84, .34, 1) 750ms, transform 1400ms cubic-bezier(.16, .84, .34, 1) 750ms; }
+.hero-glyph .trace { stroke-dasharray: 100; stroke-dashoffset: 0; }
+.tangle-title[data-shown] .hero-glyph .trace { animation: hero-ecg 5500ms cubic-bezier(.5, 0, .3, 1) 2400ms infinite; }
+@keyframes hero-ecg { 0% { stroke-dashoffset: 100; } 30%, 100% { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-glyph, .tangle-title[data-shown] .hero-glyph { transform: none; transition: opacity 300ms; }
+  .tangle-title[data-shown] .hero-glyph .trace { animation: none; }
+}

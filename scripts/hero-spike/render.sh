@@ -23,3 +23,15 @@ done
 for st in ai-off recs-processing; do
   "$CHROME" --headless=new --disable-gpu --hide-scrollbars --window-size=1512,982 --virtual-time-budget=6000 --force-device-scale-factor=2 --screenshot="$OUT/$st.png" "file://$PWD/../empty-states/attribution.html?state=$st" 2>/dev/null; echo $st
 done
+for p in docs cs-booking; do
+  "$CHROME" --headless=new --disable-gpu --hide-scrollbars --window-size=1512,982 --virtual-time-budget=6000 --force-device-scale-factor=2 --screenshot="$OUT/$p.png" "file://$PWD/$p.html" 2>/dev/null; echo $p
+done
+# the title screen's copies (the deck's hero): JPEG, since the screens are opaque and PNG was ~5MB in all
+TITLE=../../public/assets/title
+mkdir -p "$TITLE"
+# seen full screen (the real trip): 2560 wide. Only ever seen small, from the wide view: 1600 wide.
+for p in events; do sips -s format jpeg -s formatOptions 80 -Z 2560 "$OUT/$p.png" --out "$TITLE/$p.jpg" >/dev/null; echo "title/$p.jpg"; done
+sips -s format jpeg -s formatOptions 80 -Z 2560 ../../public/assets/hunch/no-events.png --out "$TITLE/no-events.jpg" >/dev/null; echo title/no-events.jpg
+for p in events-undefined-manage sources sources-connected ai-settings ai-on ai-off recs-processing docs cs-booking; do
+  sips -s format jpeg -s formatOptions 78 -Z 1600 "$OUT/$p.png" --out "$TITLE/$p.jpg" >/dev/null; echo "title/$p.jpg"
+done

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hero spike: the tangle</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..800;1,300..800&display=swap">
+</head>
+<body>
+  <!-- SPIKE v3 (throwaway): the tangle. v2 is hero-spike.html. R replays, Space pauses, ?at=<s>, ?speed=0.5 -->
+  <canvas id="map"></canvas>
+  <div class="cursor-ripple" id="ripple"></div>
+  <div class="cursor" id="cursor"><svg width="26" height="30" viewBox="0 0 26 30"><path d="M3 2 L3 24 L9 18.5 L13.5 28 L17.5 26 L13 17 L21 17 Z" fill="#fff" stroke="#14151C" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+  <section class="hero-card" id="card" aria-hidden="true">
+    <div class="hero-blur" aria-hidden="true"><div style="--b:20px;--z:42%"></div><div style="--b:12px;--z:55%"></div><div style="--b:6px;--z:67%"></div><div style="--b:3px;--z:79%"></div></div>
+    <div class="hero-scrim"></div>
+    <div class="hero-content">
+      <!-- the glyph: an ECG line for "diagnosing" (Kyle picked it 2026-12-10). It lands like the Polaris star and Tiled flask, then redraws every 5.5s -->
+      <span class="hero-glyph" aria-hidden="true"><svg viewBox="0 0 48 48"><path class="trace" pathLength="100" d="M2 27 H13 L17 19 L22 38 L28 8 L32 27 H46" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <h1 class="reveal" style="--o:0"><span>Diagnosing the problem,</span><span class="accent">not the symptom</span></h1>
+      <p class="reveal hero-intro" style="--o:1">How small observations made during customer calls turned into a platform-wide onboarding framework.</p>
+      <ul class="reveal hero-tags" style="--o:2"><li>Root Cause Analysis</li><li>Codebase Investigation</li><li>Data-Informed Design</li><li>Rapid Prototyping</li><li>Cross-Functional Collaboration</li></ul>
+      <div class="reveal" style="--o:3"><button class="begin" type="button">Begin <svg viewBox="0 0 22 12" fill="none"><path d="M1 6H21M21 6L15.6 1M21 6L15.6 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    </div>
+  </section>
+  <script type="module">
+    import './src/spike/hero-spike.css'
+    import { startHeroTangle } from './src/spike/hero-tangle.ts' // spike copy; the deck's is src/visuals/hero-tangle-gl.ts
+    const card = document.getElementById('card')
+    startHeroTangle(document.getElementById('map'), document.getElementById('cursor'), document.getElementById('ripple'), (show) => { card.classList.toggle('show', show); card.setAttribute('aria-hidden', String(!show)) })
+  </script>
+</body>
+</html>

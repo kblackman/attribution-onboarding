@@ -36,3 +36,7 @@ h1 span { display: block; white-space: nowrap; }
 .hero-card.show .hero-glyph .trace { animation: hero-ecg 5500ms cubic-bezier(.5, 0, .3, 1) 2400ms infinite; }
 @keyframes hero-ecg { 0% { stroke-dashoffset: 100; } 30%, 100% { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .hero-glyph, .hero-card.show .hero-glyph { transform: none; transition: opacity 300ms; } .hero-card.show .hero-glyph .trace { animation: none; } }
+
+/* title first: the trip plays beside the title, so the scrim only needs to cover the text column */
+.title-first .hero-scrim { background: linear-gradient(90deg, var(--page) 0%, color-mix(in srgb, var(--page) 92%, transparent) 40%, color-mix(in srgb, var(--page) 60%, transparent) 54%, transparent 66%); }
+.title-first .hero-blur { display: none; }
