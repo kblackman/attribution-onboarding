@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import { visualVariants, visualVariantsReduced } from '../engine/motion'
 import type { BeatVisual, VisualProps } from '../engine/types'
 
-export type VisualStatus = 'pre' | 'active' | 'dimmed' | 'post'
+export type VisualStatus = 'pre' | 'active' | 'dimmed' | 'backdrop' | 'post'
 
 interface VisualFrameProps {
   visual: BeatVisual
@@ -22,13 +22,15 @@ interface VisualFrameProps {
 /** Full-screen stage for a beat's visual. Not bound by the card; takes the whole viewport. */
 export function VisualFrame({ visual, status, mounted, startFinished, reducedMotion, onComplete, sub, requestNext, zIndex, id }: VisualFrameProps) {
   const Visual = visual.component
-  const on = status === 'active' || status === 'dimmed'
+  const on = status === 'active' || status === 'dimmed' || status === 'backdrop'
+  // under a statement it's only scenery: no pointer, hidden from assistive tech (its description was read when it played)
+  const scenery = status === 'backdrop'
   return (
     <motion.figure
       className="fixed inset-0 m-0 overflow-hidden bg-page"
-      style={{ zIndex, pointerEvents: on ? 'auto' : 'none' }}
-      aria-hidden={!on}
-      inert={!on}
+      style={{ zIndex, pointerEvents: on && !scenery ? 'auto' : 'none' }}
+      aria-hidden={!on || scenery}
+      inert={!on || scenery}
       aria-describedby={`${id}-desc`}
       variants={reducedMotion ? visualVariantsReduced : visualVariants}
       initial={false}

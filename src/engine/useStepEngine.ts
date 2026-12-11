@@ -4,13 +4,16 @@ import type { Beat, Step } from './types'
 /** Presses a beat's card takes: its own steps, plus one for a card overlay. None for a beat without a card. */
 export const cardStepCount = (b: Beat) => (b.card === undefined ? 0 : Math.max(1, b.cardSteps ?? 1) + (b.cardOverlay ? 1 : 0))
 
-/** Beats flatten into one ordered list of steps: card (one or more presses), then visual, then overlay, as each beat defines. */
+/**
+ * Beats flatten into one ordered list of steps: card (one or more presses), then visual, then overlay, as each beat
+ * defines. A section opener runs its visual first, then its card.
+ */
 export function buildSteps(beats: Beat[]): Step[] {
   return beats.flatMap((b, i) => {
-    const steps: Step[] = Array.from({ length: cardStepCount(b) }, (_, sub) => ({ beat: i, kind: 'card' as const, sub }))
-    if (b.visual) for (let sub = 0; sub < Math.max(1, b.visual.steps ?? 1); sub++) steps.push({ beat: i, kind: 'visual', sub })
-    if (b.visual && b.overlay) steps.push({ beat: i, kind: 'overlay', sub: 0 })
-    return steps
+    const card: Step[] = Array.from({ length: cardStepCount(b) }, (_, sub) => ({ beat: i, kind: 'card' as const, sub }))
+    const visual: Step[] = b.visual ? Array.from({ length: Math.max(1, b.visual.steps ?? 1) }, (_, sub) => ({ beat: i, kind: 'visual' as const, sub })) : []
+    const overlay: Step[] = b.visual && b.overlay ? [{ beat: i, kind: 'overlay', sub: 0 }] : []
+    return b.opener ? [...visual, ...card, ...overlay] : [...card, ...visual, ...overlay]
   })
 }
 

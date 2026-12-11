@@ -11,18 +11,11 @@ const beat: Beat = {
     <Statement
       wide
       headline={<>How <span className="text-accent">widespread</span> was it?</>}
-      // present mode (T): draft, awaiting Kyle's approval
-      tldr={[
-        "I looked inside roughly 20 of our 200+ customer accounts.",
-        "Almost every one was half set up or not set up at all.",
-        <em className="font-semibold text-accent">It seemed like each dashboard was missing something different…</em>,
-      ]}
       body={
         <>
           <p>
-            Before pushing further, I wanted to know how widespread it was. Our masquerade tool let us see a customer's actual account, populated with their own data, so I used it to look inside roughly 20 of our 200+. What I found shocked me. Almost every account was either half set up or not set up at all. The fully configured ones were few and far between.
+            Before pushing further, I wanted to know how big this was. Our masquerade tool let us peek inside a customer&rsquo;s real account, so I looked through about 20 of our 200+. Almost every one was stuck somewhere in setup. Fully configured accounts were basically unicorns.
           </p>
-          {/* hands off to the montage: this screen's one yellow line */}
           <p className="mt-[0.3em] text-kicker font-semibold italic text-accent">It seemed like each dashboard was missing something different…</p>
         </>
       }

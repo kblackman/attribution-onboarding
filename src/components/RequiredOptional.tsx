@@ -14,7 +14,7 @@ interface RequiredOptionalProps {
 export function RequiredOptional({ required, optional, requiredLabel = 'Required', optionalLabel = 'Optional', className = '' }: RequiredOptionalProps) {
   const col = (title: string, items: string[], firm: boolean) => (
     <div className={`rounded-[14px] p-[clamp(14px,calc(var(--u)*1.8),28px)] ${firm ? 'border border-hairline-strong bg-white/[0.06]' : 'border border-dashed border-hairline-strong'}`}>
-      <h3 className={`m-0 mb-[clamp(10px,calc(var(--u)*1.2),18px)] text-label font-normal uppercase ${firm ? 'text-fg' : 'text-fg-soft'}`}>{title}</h3>
+      <h3 className={`m-0 mb-[clamp(10px,calc(var(--u)*1.2),18px)] text-kicker font-semibold ${firm ? 'text-fg' : 'text-fg-soft'}`}>{title}</h3>
       <ul className="m-0 grid list-none gap-[clamp(8px,calc(var(--u)*0.9),14px)] p-0">
         {items.map((it) => (
           <li key={it} className={`flex items-center gap-[0.6em] text-[clamp(15px,calc(var(--u)*1.35),24px)] leading-snug ${firm ? 'font-semibold text-fg' : 'text-fg-muted'}`}>

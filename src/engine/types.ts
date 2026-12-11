@@ -61,6 +61,11 @@ export interface Beat {
    * (smaller, blurred, dimmed) and the overlay's scrim and text take the screen. Reverses on Back.
    */
   cardOverlay?: ReactNode
+  /**
+   * A section opener (from Polaris, Kyle 2026-12-11): the visual plays first, on its own, then the card's statement
+   * comes up over it while it sits stepped back (`backdrop`). Steps run visual, then card, then card overlay.
+   */
+  opener?: boolean
   visual?: BeatVisual
   overlay?: BeatOverlay
 }

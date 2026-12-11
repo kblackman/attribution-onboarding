@@ -5,6 +5,7 @@ import type { VisualProps } from '../engine/types'
 import { useVisualPlayback } from '../engine/useVisualPlayback'
 import { HandCircle } from '../components/HandCircle'
 import { Annotation, type Zone } from '../components/Annotation'
+import { MaskRise } from '../components/MaskRise'
 import { SHOTS, type Shot } from './EmptyStateMontage'
 
 /*
@@ -13,7 +14,7 @@ import { SHOTS, type Shot } from './EmptyStateMontage'
   empty area as the tile lands. After the fourth, that tile zooms to fill the frame and holds.
   Participants are generated webcam stills (no real people), pixelated so they read as real faces kept private
   (Kyle, 2026-11-14; they were vector avatars). Each tile's first thumbnail is that session's customer, the second
-  the same stand-in for Kyle in all four. No names or data. Each tile can show one of the montage's recreated screenshots (shot), fitted
+  Kyle (his real photo) in all four. No names or data. Each tile can show one of the montage's recreated screenshots (shot), fitted
   into the shared screen at its own proportions, circled on its empty area; tiles without one still draw the
   placeholder. Per Kyle's copy the sessions showed No ad sources and AI off.
   Each circle is labeled "Empty state" with an arrow (Kyle, 2026-11-06), so it's clear why they're circled. The type
@@ -104,6 +105,7 @@ export function SessionGrid(props: VisualProps) {
               >
                 <Tile
                   {...s}
+                  rise={{ show: on, delay: reduced || instant ? 0 : tileAt(i) + 0.25, instant: instant || reduced }}
                   annotate={(zone, aspect) => (
                     <Annotation
                       zone={zone}
@@ -140,13 +142,14 @@ export function SessionGrid(props: VisualProps) {
 }
 
 /** One call tile: session stamp, the shared screen, and two generic participant thumbnails. */
-function Tile({ day, purpose, shot, face, annotate, circle }: { day: string; purpose: string; shot?: Shot; face: string; annotate: (zone: Zone, aspect: number) => ReactNode; circle: (className: string, style?: CSSProperties) => ReactNode }) {
+function Tile({ day, purpose, shot, face, annotate, circle, rise }: { rise: { show: boolean; delay: number; instant: boolean }; day: string; purpose: string; shot?: Shot; face: string; annotate: (zone: Zone, aspect: number) => ReactNode; circle: (className: string, style?: CSSProperties) => ReactNode }) {
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[12px] border border-hairline bg-card-to" style={{ containerType: 'size' }}>
       {/* in flow, so on small tiles the labels push the screen down instead of covering it */}
       <div className="flex flex-none flex-wrap items-center gap-x-[1.6cqw] gap-y-1 px-[3cqw] pb-[2.2cqw] pt-[2.6cqw] text-[clamp(9px,2.3cqw,16px)] leading-none">
-        <span className="rounded-full border border-hairline-strong px-[0.7em] py-[0.35em] font-semibold uppercase tracking-[0.12em] text-fg-muted">{day}</span>
-        <span className="text-fg-soft">{purpose}</span>
+        {/* a plain caption (no pill or tracked caps, Kyle 2026-12-11), rising out of a mask as the tile lands */}
+        <MaskRise show={rise.show} delay={rise.delay} instant={rise.instant} className="font-semibold text-fg">{day}</MaskRise>
+        <MaskRise show={rise.show} delay={rise.delay + 0.08} instant={rise.instant} className="text-fg-soft">{purpose}</MaskRise>
       </div>
 
       <div className="relative min-h-0 flex-1">
@@ -167,9 +170,9 @@ function Tile({ day, purpose, shot, face, annotate, circle }: { day: string; pur
         </div>
       )}
 
-      {/* participants: the customer, then Kyle's stand-in, pixelated */}
+      {/* participants: the customer, then Kyle (his real photo, his OK 2026-12-11), pixelated */}
       <div className="absolute right-[3cqw] top-0 flex w-[16cqw] flex-col gap-[2cqw]">
-        {[face, 'designer.jpg'].map((src) => (
+        {[face, 'kyle.jpg'].map((src) => (
           <Pixelated key={src} src={`${import.meta.env.BASE_URL}assets/pattern/${src}`} className="aspect-[4/3] w-full overflow-hidden rounded-[1cqw] bg-white/[0.06]" />
         ))}
       </div>

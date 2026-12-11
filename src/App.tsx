@@ -11,8 +11,6 @@ import { SectionIndex } from './components/SectionIndex'
 import { DUR } from './engine/motion'
 import { usePrefersReducedMotion } from './engine/reducedMotion'
 import { PresentationContext } from './engine/presentation'
-import { togglePresentMode } from './engine/presentMode'
-import { SELF_SERVE } from './engine/edition'
 import { setAutoplay, useAutoplay } from './engine/autoplay'
 import { KeyCoach, coachSuppressed } from './components/KeyCoach'
 import { SiteHeader } from './components/SiteHeader'
@@ -40,22 +38,25 @@ export function App() {
   const countRef = useRef<HTMLButtonElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
 
-  // portfolio edition: autoplaying walkthroughs, with Pause / Play (and P) as the reader's override
+  // multi-step scenes play on their own, and the arrow keys take over (Kyle 2026-12-11: one version, no Pause pill).
+  // Every beat starts playing; a press of Back, or of Next inside a multi-step scene, stops it for that beat.
   const autoplay = useAutoplay()
   const cbeat = beats[step.beat]
   const visualSteps = cbeat.visual?.steps ?? 1
-  const canAutoplay = SELF_SERVE && step.kind === 'visual' && visualSteps > 1 && step.sub < visualSteps - 1
-  // every beat starts playing; stepping Back pauses (the reader wants to look again)
+  const canAutoplay = step.kind === 'visual' && visualSteps > 1 && step.sub < visualSteps - 1
   useEffect(() => setAutoplay(true), [step.beat])
   const prevStep = useCallback(() => {
-    if (SELF_SERVE) setAutoplay(false)
+    setAutoplay(false)
     engine.prev()
   }, [engine])
-  const toggleAutoplay = useCallback(() => setAutoplay(!autoplay), [autoplay])
+  const nextStep = useCallback(() => {
+    if (canAutoplay) setAutoplay(false)
+    engine.next()
+  }, [engine, canAutoplay])
 
-  // portfolio edition: first-run coach above Next, once the reader has left the hero
+  // first-run coach above Next, once the reader has left the hero
   const [coachOn, setCoachOn] = useState(false)
-  const coachDone = useRef(!SELF_SERVE || coachSuppressed())
+  const coachDone = useRef(coachSuppressed())
   useEffect(() => {
     if (coachDone.current) return
     if (index === 1) {
@@ -137,16 +138,6 @@ export function App() {
         dismissCoach()
         return
       }
-      if ((k === 'p' || k === 'P') && canAutoplay) {
-        e.preventDefault()
-        toggleAutoplay()
-        return
-      }
-      if (k === 't' || k === 'T') {
-        e.preventDefault()
-        togglePresentMode()
-        return
-      }
       if (k === 's' || k === 'S') {
         e.preventDefault()
         if (menuOpen) closeMenu()
@@ -178,29 +169,14 @@ export function App() {
       const back = k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp'
       if (forward || back || k === 'Home' || k === 'End') {
         e.preventDefault()
-        if (forward) engine.next()
+        if (forward) nextStep()
         else if (back) prevStep()
         else engine.go(k === 'Home' ? 0 : steps.length - 1)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [engine, prevStep, steps.length, menuOpen, closeMenu, sectionCards, jumpToBeat, coachOn, dismissCoach, canAutoplay, toggleAutoplay])
-
-  // swipe: horizontal only, so a tall card can still scroll on a phone
-  const touch = useRef<{ x: number; y: number } | null>(null)
-  const onTouchStart = (e: React.TouchEvent) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }
-  const onTouchEnd = (e: React.TouchEvent) => {
-    const t = touch.current
-    touch.current = null
-    if (!t) return
-    const dx = e.changedTouches[0].clientX - t.x
-    const dy = e.changedTouches[0].clientY - t.y
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      if (dx < 0) engine.next()
-      else prevStep()
-    }
-  }
+  }, [engine, prevStep, steps.length, menuOpen, closeMenu, sectionCards, jumpToBeat, coachOn, dismissCoach, nextStep])
 
   // stable per-beat completion callbacks, so visuals don't restart on re-render
   const completers = useMemo(() => beats.map((_, b) => () => engine.visualComplete(b)), [engine.visualComplete])
@@ -230,9 +206,9 @@ export function App() {
     step.kind === 'card' ? '' : step.kind === 'visual' ? beats[cb].visual?.description ?? '' : 'Overlay.'
   }`
 
-  // portfolio edition: Next jiggles if the reader lingers, so nobody sits waiting for the deck to move by itself
+  // Next jiggles if the reader lingers, so nobody sits waiting for the deck to move by itself
   // (Kyle 2026-12-04). Quiet on the hero, the last step, while a walkthrough autoplays, and while the menu or coach is open.
-  const nudge = useLingerNudge(index, SELF_SERVE && !onHero && !menuOpen && !coachOn && !engine.isLast && !(canAutoplay && autoplay))
+  const nudge = useLingerNudge(index, !onHero && !menuOpen && !coachOn && !engine.isLast && !(canAutoplay && autoplay))
 
   return (
     <div
@@ -240,12 +216,10 @@ export function App() {
       tabIndex={-1}
       className="app-root fixed inset-0 touch-pan-y"
       onPointerDown={begin}
-      onTouchStart={onTouchStart}
-      onTouchEnd={onTouchEnd}
     >
       <PresentationContext.Provider value={presentation}>
-      {/* portfolio edition: the site's case study header, first in tab order */}
-      {SELF_SERVE && <SiteHeader compact={index > 0} hidden={index === steps.length - 1} />}
+      {/* the site's case study header, first in tab order */}
+      <SiteHeader compact={index > 0} hidden={index === steps.length - 1} />
       <main className="fixed inset-0 overflow-hidden">
         {beats.map((beat, b) => {
           if (Math.abs(b - cb) > WINDOW) return null
@@ -255,21 +229,22 @@ export function App() {
           const cardOverlayOn = !!beat.cardOverlay && b === cb && step.kind === 'card' && sub === lastSub
 
           let cardStatus: CardStatus
-          if (b > cb) cardStatus = 'below'
+          if (b > cb || (beat.opener && b === cb && step.kind === 'visual')) cardStatus = 'below'
           else if (b === cb) cardStatus = step.kind !== 'card' ? 'gone' : cardOverlayOn ? 'pushed' : 'active'
           // decks keep the previous card dimmed behind the next one, but only when the next one is framed too
           else cardStatus = !beat.visual && b === cb - 1 && step.kind === 'card' && FRAMED.has(beats[cb].variant ?? 'card') ? 'behind' : 'gone'
 
           let visualStatus: VisualStatus = 'pre'
           if (b < cb) visualStatus = 'post'
-          else if (b === cb) visualStatus = step.kind === 'visual' ? 'active' : step.kind === 'overlay' ? 'dimmed' : 'pre'
+          else if (b === cb) visualStatus = step.kind === 'visual' ? 'active' : step.kind === 'overlay' ? 'dimmed' : beat.opener ? 'backdrop' : 'pre'
 
           const vi = stepIndex(b, 'visual')
           const viLast = lastStepIndex(b, 'visual')
           const oi = stepIndex(b, 'overlay')
           const visualNear = vi >= 0 && index >= vi - 1 && index <= viLast + 1
           const visualSteps = Math.max(1, beat.visual?.steps ?? 1)
-          const visualSub = b === cb && step.kind === 'visual' ? step.sub : b > cb || (b === cb && step.kind === 'card') ? 0 : visualSteps - 1
+          const visualSub =
+            b === cb && step.kind === 'visual' ? step.sub : b > cb || (b === cb && step.kind === 'card' && !beat.opener) ? 0 : visualSteps - 1
 
           return (
             <div key={beat.slug}>
@@ -285,13 +260,13 @@ export function App() {
                 glow={beat.cardGlow}
                 reducedMotion={reduced}
                 label={beat.title}
-                zIndex={b * 10 + 1}
+                zIndex={b * 10 + (beat.opener ? 4 : 1)}
               >
                 {beat.card}
               </Card>
               )}
               {beat.cardOverlay && (
-                <Overlay shown={cardOverlayOn} reducedMotion={reduced} zIndex={b * 10 + 3}>
+                <Overlay shown={cardOverlayOn} reducedMotion={reduced} zIndex={b * 10 + (beat.opener ? 5 : 3)}>
                   {beat.cardOverlay}
                 </Overlay>
               )}
@@ -300,7 +275,7 @@ export function App() {
                   id={`v-${beat.slug}`}
                   visual={beat.visual}
                   status={visualStatus}
-                  mounted={visualNear || near(oi)}
+                  mounted={visualNear || near(oi) || (!!beat.opener && b === cb)}
                   sub={visualSub}
                   requestNext={requesters[b]}
                   startFinished={b === cb && direction === -1}
@@ -314,7 +289,7 @@ export function App() {
                   shown={b === cb && step.kind === 'overlay'}
                   reducedMotion={reduced}
                   zIndex={b * 10 + 3}
-                  actions={SELF_SERVE && b === beats.length - 1 ? <EndActions /> : undefined}
+                  actions={b === beats.length - 1 ? <EndActions /> : undefined}
                 >
                   {beat.overlay.content}
                 </Overlay>
@@ -346,11 +321,10 @@ export function App() {
         canPrev={!engine.isFirst}
         canNext={!engine.isLast}
         onPrev={prevStep}
-        onNext={engine.next}
+        onNext={nextStep}
         nextRef={nextRef}
-        autoplay={canAutoplay ? { playing: autoplay, onToggle: toggleAutoplay } : undefined}
       />
-      {SELF_SERVE && <KeyCoach shown={coachOn} anchorRef={nextRef} onDismiss={dismissCoach} />}
+      <KeyCoach shown={coachOn} anchorRef={nextRef} onDismiss={dismissCoach} />
     </div>
   )
 }

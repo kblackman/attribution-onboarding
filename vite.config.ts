@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
-  // two editions from one codebase: index.html (presentation) and portfolio.html (self-serve), see src/engine/edition.ts;
-  // prototype.html is the clickable setup flow (src/prototype/)
+  // one version of the case study (index.html; portfolio.html redirects to it for old links) and prototype.html, the
+  // clickable setup flow (src/prototype/)
   build: { rollupOptions: { input: { main: 'index.html', portfolio: 'portfolio.html', prototype: 'prototype.html' } } },
 })

@@ -19,10 +19,10 @@ const beat: Beat = {
       body={
         <>
           <p>
-            The fix outgrew Attribution. Other areas of the app had the same setup problem, so the onboarding pattern, stepped progress indicator, and waiting room became the design team's go-to. Web Analytics was the first to adopt them.
+            Other parts of the app had always struggled with setup too. Now there was a framework for fixing it, and the floodgates opened. Web Analytics was the first to adopt it, and the onboarding pattern, stepped progress indicator, and waiting room quickly became the standard for any feature that needed setup.
           </p>
           <p>
-            The waiting room mattered most. Waiting on data, typically 24 hours, was one of the biggest causes of empty states across the app. Now every area that had to wait had a way to explain it.
+            The waiting room mattered most. Waiting on data, usually about 24 hours, was one of the biggest causes of empty states across the app. Now every area that had to wait could finally tell customers their data was on the way.
           </p>
         </>
       }
@@ -31,7 +31,8 @@ const beat: Beat = {
   visual: {
     component: PatternReuse,
     description:
-      'A product window for Attribution shows the setup guide, its stepped progress indicator filling through four steps, and the waiting room card. It moves left as a second window for Web Analytics lands beside it with the same progress indicator and waiting room card, identical in style. Web Analytics wording is shown as placeholder bars. Then the feature name in each heading is circled in magenta, with a handwritten note above both windows: "The same framework, reusable across the platform", and an arrow to each circle.',
+      "Attribution's setup screen appears: a setup guide heading, Getting started with Attribution, a stepped progress bar that fills, and a waiting room card, Listening for conversions. The screen comes apart: the page falls back and its three parts lift out, labeled by hand: Setup guide header, Stepped progress, Waiting room. Attribution in the heading is circled, deleted, and retyped as Web Analytics. The step labels and the waiting room message give way to handwritten notes: its own steps, its own message. The parts settle into a Web Analytics page, and a handwritten note points to it: First to adopt it.",
+
   },
   overlay: {
     trigger: 'auto',

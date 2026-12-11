@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 import { useAutoplay } from '../engine/autoplay'
-import { SELF_SERVE } from '../engine/edition'
 import type { VisualProps } from '../engine/types'
 import { TerminalThread, exchangeDuration, type TerminalExchange } from '../components/TerminalThread'
 
@@ -63,8 +62,8 @@ export function CodeConversation({ active, startFinished, reducedMotion, sub, re
 
   // auto-advance forward only, and never past the last exchange (the next press leaves the beat)
   useEffect(() => {
-    // stepping back shows a step finished; in the portfolio edition, Play resumes from there (Back pauses, so autoplay is only on here if the reader pressed Play)
-    if (!autoplay || !active || (startFinished && !SELF_SERVE) || sub >= EXCHANGES.length - 1) return
+    // an arrow press (Back, or Next mid-scene) stops autoplay for the beat, so a step shown finished stays put
+    if (!autoplay || !active || sub >= EXCHANGES.length - 1) return
     const t = window.setTimeout(() => requestNext(sub), ((startFinished ? 0 : exchangeDuration(EXCHANGES[sub])) + TIMING.readAfter) * 1000)
     return () => window.clearTimeout(t)
   }, [autoplay, active, startFinished, sub, requestNext])

@@ -10,6 +10,7 @@ import oneProblem from './08-one-problem'
 import beforePrototyping from './09-before-prototyping'
 import codeTold from './10-code-told'
 import realNumbers from './11-real-numbers'
+import stressTest from './12-stress-test'
 import toTheTeam from './14-to-the-team'
 import setupFlow from './15-setup-flow'
 import threeGoals from './16-three-goals'
@@ -34,6 +35,7 @@ export const beats: Beat[] = [
   beforePrototyping,
   codeTold,
   realNumbers,
+  stressTest,
   toTheTeam,
   sectionCard('solution'),
   setupFlow,

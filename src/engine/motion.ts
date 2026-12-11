@@ -94,11 +94,13 @@ export const heroVariants: Variants = {
   Full-screen visual states. It rises in from slightly larger and soft, as the card recedes,
   and leaves the same way it arrived (pre) or settles back and away (post).
   dimmed: sits behind an overlay, blurred.
+  backdrop: a section opener's visual under its statement, stepped back the way Polaris does it (5%, soft; Kyle 2026-11-25 there).
 */
 export const visualVariants: Variants = {
   pre: { opacity: 0, scale: 1.04, filter: 'blur(10px)', transition: deck(DUR.visualOut), ...HIDE },
   active: { opacity: 1, scale: 1, filter: 'blur(0px)', transition: deck(DUR.visualIn, 0.18), ...SHOW },
   dimmed: { opacity: 1, scale: 1.02, filter: 'blur(14px)', transition: deck(DUR.overlay), ...SHOW },
+  backdrop: { opacity: 0.05, scale: 0.98, filter: 'blur(6px)', transition: deck(DUR.overlay), ...SHOW },
   post: { opacity: 0, scale: 0.96, filter: 'blur(10px)', transition: deck(DUR.visualOut), ...HIDE },
 }
 export const visualVariantsReduced: Variants = {
@@ -106,6 +108,8 @@ export const visualVariantsReduced: Variants = {
   active: { opacity: 1, scale: 1, filter: 'blur(0px)', transition: fade, ...SHOW },
   // the overlay still needs to separate from the visual, so keep the blur but don't animate it
   dimmed: { opacity: 1, scale: 1, filter: 'blur(14px)', transition: { duration: 0 }, ...SHOW },
+  // keep the blur (set at once, not animated) so its text never competes with the statement
+  backdrop: { opacity: 0.05, scale: 1, filter: 'blur(6px)', transition: { ...fade, filter: { duration: 0 } }, ...SHOW },
   post: { opacity: 0, scale: 1, filter: 'blur(0px)', transition: fade, ...HIDE },
 }
 

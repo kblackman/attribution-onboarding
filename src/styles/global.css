@@ -156,26 +156,6 @@ body {
 .spotlight:not(.is-long) > span { display: block; }
 .spotlight em { font-style: italic; font-weight: 600; color: var(--color-accent); }
 
-/*
-  Text beside an artifact (Evidence cards): the artifact sits in its own column beside the text, level with
-  the first paragraph. On phones it stacks as first paragraph, artifact, then the rest.
-  Children: .twa-main (first paragraph), .twa-aside (artifact), .twa-rest (everything after).
-*/
-.text-with-aside {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  grid-template-areas: "main aside" "rest aside";
-  grid-template-rows: auto 1fr;
-  column-gap: clamp(24px, calc(var(--u) * 4), 72px);
-  align-items: start;
-}
-.twa-main { grid-area: main; }
-.twa-aside { grid-area: aside; }
-.twa-rest { grid-area: rest; }
-@media (max-width: 720px) {
-  .text-with-aside { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "aside" "rest"; grid-template-rows: auto; row-gap: 18px; }
-}
-
 /* ---- section index, ported from the Tiled feature pitch deck (opens from the progress label) ---- */
 .count {
   all: unset;
@@ -228,24 +208,8 @@ body {
 @media (hover: none) { .secmenu .keys-hint { display: none; } }
 @media (max-width: 720px) { .secmenu { left: 16px; bottom: 74px; } }
 @media (prefers-reduced-motion: reduce) { .secmenu, .secmenu.show, .count svg { transition: none; } }
-/* variant: a lead paragraph above the main one. All the text stays in one column with the artifact beside the
-   whole of it, centered; text never wraps above or below the artifact (Kyle, 2026-11-04: "it's ugly") */
-.text-with-aside.is-mid { grid-template-areas: "lead aside" "main aside" "rest aside"; grid-template-rows: auto auto auto; align-content: center; }
-.text-with-aside.is-mid > .twa-aside { align-self: center; }
-.twa-lead { grid-area: lead; }
-/* variant: a chat thread as the artifact, given the wider column */
-.text-with-aside.is-chat { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
-@media (max-width: 720px) { .text-with-aside.is-chat { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 720px) {
-  .text-with-aside.is-mid { grid-template-areas: "lead" "main" "aside" "rest"; }
-}
-/* present mode (TextWithAside): every short point in the text column, the artifact beside them, top-aligned */
-@media (min-width: 721px) {
-  .text-with-aside.is-mid.is-present { grid-template-areas: "lead aside" "main aside" "rest aside"; grid-template-rows: auto auto 1fr; align-items: start; }
-}
-
 /*
-  ---- portfolio edition: first-run coach, ported from the Tiled return deck ----
+  ---- first-run coach, ported from the Tiled return deck ----
   Light popover above Next, using the light product-surface tokens (the deck's own values). See KeyCoach.tsx.
 */
 .coach {
@@ -288,13 +252,6 @@ body {
 .coach-ok:hover { background: color-mix(in srgb, var(--color-accent) 80%, white); }
 .coach-ok:focus-visible, .coach-foot input:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 
-/* portfolio edition: Pause / Play for autoplaying walkthroughs. Sits with Back / Next but doesn't nudge sideways */
-.pill.autoplay { color: var(--color-fg-muted); border-color: rgb(255 255 255 / 0.18); }
-.pill.autoplay:hover { color: var(--color-fg); border-color: rgb(255 255 255 / 0.45); background: rgb(255 255 255 / 0.06); }
-.pill.autoplay svg { width: 12px; height: 12px; }
-/* phones: the bar has no room for a fourth control, so it floats just above Next */
-@media (max-width: 720px) { .pill.autoplay { position: fixed; bottom: 76px; right: 16px; padding: 0; width: 40px; height: 40px; justify-content: center; background: rgb(39 39 39 / 0.85); } }
-
 @media (prefers-reduced-motion: reduce) {
   .coach, .coach.show { transition: none; }
   .coach-key.hot { animation: none; }
@@ -306,7 +263,7 @@ body {
 /* a card that scrolls inside itself (phones) can take keyboard focus; show it */
 .deck-card:focus-visible, .deck-statement:focus-visible, .deck-hero:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -4px; }
 
-/* ---- portfolio edition: the site's case study header (SiteHeader.tsx) ----
+/* ---- the site's case study header (SiteHeader.tsx) ----
    Full on the hero, matching kyleblackman.com's case study header; compact pill once the story starts. */
 .site-header {
   position: fixed; inset: 0 0 auto 0; z-index: 75;
@@ -363,7 +320,7 @@ body {
   .site-header, .site-back, .site-logo, .site-contact, .site-arrow { transition: opacity 200ms ease; }
 }
 
-/* portfolio edition: end-of-story actions under the closing line */
+/* end-of-story actions under the closing line */
 .end-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: clamp(28px, calc(var(--u) * 3.2), 56px); }
 .end-actions .pill { text-decoration: none; font-size: max(15px, calc(var(--u) * 1.15)); padding: 0.8em 1.5em; }
 
@@ -410,3 +367,68 @@ body {
   .hero-glyph, .tangle-title[data-shown] .hero-glyph { transform: none; transition: opacity 300ms; }
   .tangle-title[data-shown] .hero-glyph .trace { animation: none; }
 }
+
+/* ChatApp: a team chat app around the thread (Kyle 2026-12-11: make it feel real, not generated) */
+.chat-app { display: grid; grid-template-columns: 13.5em minmax(0, 1fr); height: min(76vh, 50em); overflow: hidden; border: 1px solid var(--color-hairline); border-radius: 14px; background: var(--color-card-to); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); line-height: 1.4; text-align: left; }
+.chat-app-side { display: flex; flex-direction: column; padding-bottom: 1em; border-right: 1px solid var(--color-hairline); background: rgb(0 0 0 / 0.28); font-size: 0.86em; overflow: hidden; }
+.chat-app-group { margin: 0; padding: 0.2em 1.15em 0.35em; font-size: 0.86em; color: var(--color-fg-soft); }
+.chat-app-row { display: flex; align-items: center; gap: 0.45em; margin: 0 0.5em; padding: 0.22em 0.65em; border-radius: 0.4em; color: var(--color-fg-soft); white-space: nowrap; }
+.chat-app-row.is-unread { color: var(--color-fg); font-weight: 700; }
+.chat-app-row.is-current { background: rgb(255 255 255 / 0.1); color: var(--color-fg); }
+.chat-app-main { display: flex; min-width: 0; min-height: 0; flex-direction: column; }
+.chat-app-caret { display: inline-block; width: 1.5px; height: 1.05em; margin-left: 1px; vertical-align: -0.15em; background: var(--color-fg); animation: chat-caret 1s steps(1) infinite; }
+@keyframes chat-caret { 50% { opacity: 0; } }
+.chat-app-dots { display: inline-flex; gap: 0.2em; }
+.chat-app-dots i { width: 0.36em; height: 0.36em; border-radius: 50%; background: var(--color-fg-soft); animation: chat-dot 1.1s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+.chat-app-dots i:nth-child(2) { animation-delay: 0.16s; }
+.chat-app-dots i:nth-child(3) { animation-delay: 0.32s; }
+@keyframes chat-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-0.25em); opacity: 1; } }
+@media (max-width: 720px) {
+  .chat-app { grid-template-columns: minmax(0, 1fr); height: min(78vh, 40em); }
+  .chat-app-side { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-app-caret, .chat-app-dots i { animation: none; }
+}
+
+/* artifact scenes: parts land one after another (rise from depth, the deck's curve) */
+[data-mode='empty'] .scene-rise > * { opacity: 0; }
+[data-mode='play'] .scene-rise > * { animation: scene-rise 0.75s cubic-bezier(0.16, 0.84, 0.34, 1) both; }
+[data-mode='play'] .scene-rise > :nth-child(2) { animation-delay: 0.32s; }
+[data-mode='play'] .scene-rise > :nth-child(3) { animation-delay: 0.64s; }
+[data-mode='play'] .scene-rise > :nth-child(4) { animation-delay: 0.96s; }
+@keyframes scene-rise { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { [data-mode='play'] .scene-rise > * { animation: scene-fade 0.3s both; animation-delay: 0s !important; } }
+@keyframes scene-fade { from { opacity: 0; } }
+
+/* FunnelDots: a dot per customer, ordered by funnel events; the 10-or-more group reads brightest */
+.funnel-dot { position: absolute; border-radius: 50%; background: rgb(255 255 255 / 0.22); }
+.funnel-dot.is-mid { background: rgb(255 255 255 / 0.42); }
+.funnel-dot.is-high { background: rgb(255 255 255 / 0.92); }
+.funnel-dot.is-max { box-shadow: 0 0 0 4px var(--color-page), 0 0 0 6px rgb(255 255 255 / 0.92); }
+.funnel-dot[data-on='off'] { opacity: 0; }
+.funnel-dot[data-on='play'] { animation: funnel-dot 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+@keyframes funnel-dot { from { opacity: 0; transform: scale(0.2); } }
+[data-reduced] .scene-rise > * { animation-name: scene-fade !important; animation-delay: 0s !important; }
+
+/* frosted controls (from Polaris and Tiled, Kyle 2026-11-22): a translucent fill with a background blur, so the
+   labels stay readable over visuals. Hover tints layer over the frost instead of replacing it. */
+.pill, .count { --frost: color-mix(in srgb, var(--color-page) 58%, transparent); background: var(--frost); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
+.pill.primary:hover { background: linear-gradient(color-mix(in srgb, var(--color-accent) 10%, transparent), color-mix(in srgb, var(--color-accent) 10%, transparent)), var(--frost); }
+.pill.secondary:hover, .count:hover, .count[aria-expanded="true"] { background: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06)), var(--frost); }
+
+/* the tangle hero, matched to Tiled's revised left hero (Kyle): the scrim and blur start at the bottom left and clear
+   toward the top right, and ease in slowly while the text waits for them (graceful arrival) */
+.tangle-scrim { background: linear-gradient(to top right, color-mix(in srgb, var(--color-page) 94%, transparent) 0%, color-mix(in srgb, var(--color-page) 76%, transparent) 38%, color-mix(in srgb, var(--color-page) 28%, transparent) 72%, transparent 100%); transition: opacity 1600ms cubic-bezier(0.65, 0, 0.35, 1); }
+.tangle-blur { transition: opacity 2000ms cubic-bezier(0.65, 0, 0.35, 1); }
+.tangle-blur > div { mask-image: linear-gradient(to top right, #000 0%, #000 calc(var(--z) - 22%), transparent var(--z)); -webkit-mask-image: linear-gradient(to top right, #000 0%, #000 calc(var(--z) - 22%), transparent var(--z)); }
+@media (max-width: 720px) {
+  .tangle-scrim { background: linear-gradient(180deg, color-mix(in srgb, var(--color-page) 55%, transparent) 0%, color-mix(in srgb, var(--color-page) 88%, transparent) 30%, color-mix(in srgb, var(--color-page) 88%, transparent) 75%, color-mix(in srgb, var(--color-page) 55%, transparent) 100%); }
+}
+
+/* MaskRise: captions rise out of an invisible mask, no fade (Polaris's text reveal). Padding keeps descenders. */
+.mask-rise { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+.mask-rise-in { display: inline-block; transform: translateY(110%); }
+.mask-rise[data-show] .mask-rise-in { transform: none; transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.mask-rise[data-instant] .mask-rise-in { transition: none; }
+@media (prefers-reduced-motion: reduce) { .mask-rise .mask-rise-in { transition: none !important; } }

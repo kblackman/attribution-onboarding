@@ -4,23 +4,16 @@ import { TeamChat } from '../visuals/TeamChat'
 
 const beat: Beat = {
   slug: 'hunch',
-  title: 'Checking the hunch',
+  title: 'Was anyone else seeing this?',
   variant: 'statement',
   card: (
     <Statement
-      headline={<>Checking the <span className="text-accent">hunch</span></>}
-      // present mode (T): draft, awaiting Kyle's approval
-      tldr={[
-        "I asked the team if they'd noticed. They had.",
-        "So I asked whether anything was planned to address it.",
-        <em className="font-semibold text-accent">Nothing was.</em>,
-      ]}
+      headline={<>Was <span className="text-accent">anyone else</span> seeing this?</>}
       body={
         <>
           <p>
-            I brought it up with the team to see if anyone else had noticed. They had. PM and Eng both knew customers struggled to get fully set up. So I asked whether anything was planned to address it.
+            I brought it up with the team, and it wasn&rsquo;t news to anyone. PM and Eng both knew customers struggled to get fully set up. So I asked if anything was planned to fix it.
           </p>
-          {/* the turn gets its own line so it can't be read past */}
           <p className="font-semibold italic text-accent">Nothing was.</p>
         </>
       }

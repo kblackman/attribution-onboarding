@@ -9,12 +9,13 @@ const beat: Beat = {
   card: (
     <Statement
       headline={<>The <span className="text-accent">problem</span></>}
-      // present mode (T): draft, awaiting Kyle's approval
-      tldr={[
-        "Freshpaint's platform was powerful, but customers had no self-serve way to get set up.",
-        "Getting set up meant dense documentation or a call with CS.",
-      ]}
-      body="Freshpaint's healthcare marketing analytics platform was powerful, but it had no self-serve system in place to help customers reach the value they'd paid for. Setup flows were confusing and offered little to no guidance. Getting set up correctly meant reading dense documentation or booking a call with CS or an account manager."
+      body={
+        <>
+          <p>
+            Freshpaint&rsquo;s healthcare marketing analytics platform was powerful, but setting it up was anything but self-explanatory. Setup flows were confusing and offered almost no guidance. Getting it right meant digging through dense docs or booking a call with Customer Success or an account manager.
+          </p>
+        </>
+      }
     />
   ),
   // lands on the next press: the card pushes back and this takes the screen. Then straight to 01 Discovery

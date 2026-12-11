@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { EASE_DECK } from '../engine/motion'
 import type { VisualProps } from '../engine/types'
@@ -7,244 +7,271 @@ import { HandCircle } from '../components/HandCircle'
 import { ProcessingCard, Progress, TopBar } from './onboarding-screens'
 
 /*
-  05 Impact, "Bigger than Attribution": the stepped progress indicator and the waiting room in Attribution,
-  then the same pieces in Web Analytics beside it. Both windows use the walkthrough's own components
-  (TopBar, Progress, ProcessingCard from onboarding-screens.tsx), so they're identical by construction.
-  Web Analytics' own wording is placeholder bars: Kyle doesn't have those screens. Each window shows the waiting
-  room's header (feature name) and card under the setup guide's progress, so both pieces sit in one view.
-  Once both are filled, Kyle's magenta markup points out the one thing that changed, the feature name, circled
-  in each heading, with a handwritten note and arrows above the windows (Kyle, 2026-11-04: show why this
-  matters, the framework is reusable). On phones the note sits between the stacked windows, without arrows.
-  Tune the timing here (seconds).
+  05 Impact, "Bigger than Attribution": the framework as a kit (Kyle 2026-12-11; the old side-by-side windows read as
+  generated). Attribution's real setup screen lands, then comes apart in depth: the page falls back and its three
+  parts (the setup guide header, the stepped progress, the waiting room) lift out, each named in Kyle's hand. The
+  feature name is a slot: "Attribution" is circled and retyped as "Web Analytics". The parts Kyle can't recall
+  (Web Analytics' steps and waiting room wording) give way to handwritten notes, not placeholder bars. The parts
+  settle into a Web Analytics page, and a note marks it as the first to adopt it.
+  Built from the walkthrough's own TopBar, Progress and ProcessingCard, so it can't drift. Tune `T` (seconds).
 */
-export const TIMING = {
-  first: 0.4, // Attribution's window lands, centered
-  fill: 1.1, // its progress fills, step by step
-  slide: 2.6, // it moves left as Web Analytics lands beside it
-  move: 1.0,
-  mark: 1.2, // after Web Analytics fills: the feature names get circled, Attribution first
-  markGap: 0.35,
-  note: 0.9, // after the first circle starts: the note and its arrows
-  hold: 2.4, // after the note, before the overlay
+export const T = {
+  land: 0.4, // Attribution's screen arrives
+  fill: 1.0, // its progress fills step by step
+  apart: 2.6, // the page falls back, the parts lift out
+  apartDur: 1.1,
+  names: 3.6, // the parts' handwritten names, one after another
+  nameGap: 0.4,
+  circle: 5.2, // "Attribution" gets circled
+  erase: 6.0, // then deleted and retyped
+  slots: 8.0, // Web Analytics' own steps and message: handwritten notes
+  together: 9.1, // the parts settle into the Web Analytics page
+  note: 10.3, // "First to adopt it"
+  hold: 2.4, // before the overlay
 }
-const SECOND_FILL = TIMING.slide + 0.6
-const MARK_AT = SECOND_FILL + TIMING.mark
-const NOTE_AT = MARK_AT + TIMING.note
-export const TOTAL = NOTE_AT + TIMING.hold
+export const TOTAL = T.note + T.hold
 
-/** The handwritten note (Kyle's wording, 2026-11-04). */
-const NOTE = 'The same framework, reusable across the platform'
+const NAMES = ['Setup guide header', 'Stepped progress', 'Waiting room']
+const SLOT_STEPS = 'its own steps'
+const SLOT_MESSAGE = 'its own message'
+const NOTE = 'First to adopt it'
+const FROM = 'Attribution'
+const TO = 'Web Analytics'
+const DEL = 0.045 // seconds per deleted letter
+const TYPE = 0.07 // seconds per typed letter
+const TYPE_AT = T.erase + FROM.length * DEL + 0.15
+const TYPED = TYPE_AT + TO.length * TYPE
 
-const W = 1640 // the stage: two 780px windows and a gap
-const H = 640
-const WIN = 780
-const GAP = 80
-const TOP = 150 // room above the windows for the note (side by side)
-const GAP_S = 150 // room between the windows for the note (stacked)
+// the stage, in its own pixels (scaled to fit)
+const W = 960
+const H = 740
+const WX = 70 // the window
+const WY = 120
+const WW = 820
+const WH = 560
+// each part's spot in the window, and how far it moves when the screen comes apart
+const PARTS = {
+  header: { y: 84, h: 72, dy: -70 },
+  progress: { y: 182, h: 44, dy: -10 },
+  card: { y: 262, h: 220, dy: 60 },
+}
+const EASE_GLIDE = [0.65, 0, 0.35, 1] as const
+const HAND = 'font-[family-name:var(--font-hand)] font-bold leading-none text-annotation'
 
-const bar = (w: number) => <span className="inline-block h-[10px] rounded-full bg-skeleton-strong align-middle" style={{ width: w }} />
+/** Seconds since play started: -1 before, Infinity when finished or stepped back into. */
+function useClock(mode: string) {
+  const [now, setNow] = useState(mode === 'done' ? Infinity : -1)
+  useEffect(() => {
+    if (mode === 'done') { setNow(Infinity); return }
+    if (mode === 'empty') { setNow(-1); return }
+    const t0 = performance.now()
+    let raf = 0
+    const tick = () => { setNow((performance.now() - t0) / 1000); raf = requestAnimationFrame(tick) }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [mode])
+  return now
+}
 
 export function PatternReuse(props: VisualProps) {
   const { reducedMotion: reduced } = props
-  const mode = useVisualPlayback(props, TOTAL)
-  const playing = mode === 'play'
-  const on = mode !== 'empty'
-  const tr = (delay: number, duration: number) => (playing ? { duration: reduced ? 0.3 : duration, delay, ease: EASE_DECK } : { duration: 0 })
+  const mode = useVisualPlayback(props, reduced ? 0.8 : TOTAL)
+  // reduced motion skips straight to the end state
+  const now = useClock(reduced && mode === 'play' ? 'done' : mode)
+  const live = mode === 'play' && !reduced
+  const at = (s: number) => now >= s
 
   // scale the stage to the frame
   const frameRef = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(0)
-  // on narrow screens (phones) the windows stack, Web Analytics below Attribution, so each stays readable
-  const [stacked, setStacked] = useState(false)
-  const stageW = stacked ? WIN : W
-  const stageH = stacked ? H * 2 + GAP_S : H + TOP
-  const top = stacked ? 0 : TOP
   useLayoutEffect(() => {
     const el = frameRef.current
     if (!el) return
-    const ro = new ResizeObserver(() => {
-      const narrow = (el.parentElement?.clientWidth ?? el.clientWidth) < 720
-      setStacked(narrow)
-      setScale(el.clientWidth / (narrow ? WIN : W))
-    })
+    const ro = new ResizeObserver(() => setScale(el.clientWidth / W))
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
 
-  // progress fills through the four steps to done (phase 5), one step at a time
-  const [phaseA, setPhaseA] = useState(0)
-  const [phaseB, setPhaseB] = useState(0)
-  useLayoutEffect(() => {
-    if (mode !== 'play' || reduced) {
-      const v = mode === 'empty' ? 0 : 5
-      setPhaseA(v)
-      setPhaseB(v)
-      return
-    }
-    const ts: number[] = []
-    for (let p = 1; p <= 5; p++) {
-      ts.push(window.setTimeout(() => setPhaseA(p), (TIMING.fill + (p - 1) * 0.22) * 1000))
-      ts.push(window.setTimeout(() => setPhaseB(p), (SECOND_FILL + (p - 1) * 0.22) * 1000))
-    }
-    return () => ts.forEach((t) => window.clearTimeout(t))
-  }, [mode, reduced])
+  const apart = at(T.apart) && !at(T.together)
+  const isWA = at(T.erase + 0.4) // the page behind swaps while it's fallen back
+  const slots = at(T.slots)
+  const phase = at(T.fill) ? Math.min(5, 1 + Math.floor((now - T.fill) / 0.22)) : 1
 
-  // where each circled name sits on the stage (unscaled), for the arrows
-  const nameA = useRef<HTMLSpanElement>(null)
-  const nameB = useRef<HTMLSpanElement>(null)
-  const [ends, setEnds] = useState<{ a: [number, number]; b: [number, number] } | null>(null)
-  useLayoutEffect(() => {
-    if (!nameA.current || !nameB.current || !scale) return
-    // each name's spot inside its own window (they move together), plus where that window comes to rest
-    const inWin = (el: HTMLElement): [number, number] => {
-      const r = el.getBoundingClientRect()
-      const w = (el.closest('[data-win]') as HTMLElement).getBoundingClientRect()
-      return [(r.left + r.width / 2 - w.left) / scale, (r.top - w.top) / scale]
-    }
-    const a = inWin(nameA.current)
-    const b = inWin(nameB.current)
-    const restA = (W - WIN * 2 - GAP) / 2
-    setEnds({ a: [restA + a[0], TOP + a[1]], b: [restA + WIN + GAP + b[0], TOP + b[1]] })
-  }, [scale, stacked])
-  const marked = on
-  const instant = !playing
+  // the feature name, retyped letter by letter
+  let name = FROM
+  if (now >= T.erase && now < TYPE_AT) name = FROM.slice(0, Math.max(0, FROM.length - Math.floor((now - T.erase) / DEL)))
+  else if (now >= TYPE_AT && now < TYPED) name = TO.slice(0, Math.floor((now - TYPE_AT) / TYPE))
+  else if (now >= TYPED) name = TO
+  const typing = now >= T.erase && now < TYPED + 0.3
 
-  const centered = (W - WIN) / 2
-  const left = (W - WIN * 2 - GAP) / 2
+  const glide = (delay = 0) => (live ? { duration: T.apartDur, delay, ease: EASE_GLIDE } : { duration: 0 })
+  const fade = (dur = 0.4) => (live ? { duration: dur, ease: EASE_DECK } : { duration: 0 })
+
+  const part = (key: keyof typeof PARTS, children: ReactNode, panel = true) => {
+    const p = PARTS[key]
+    return (
+      <motion.div
+        className="absolute"
+        style={{ left: WX + 60, top: WY + p.y, width: 700, height: p.h }}
+        initial={false}
+        animate={{ y: apart ? p.dy : 0, scale: apart ? 1.02 : 1 }}
+        transition={glide(key === 'header' ? 0 : key === 'progress' ? 0.06 : 0.12)}
+      >
+        {panel && (
+          <motion.div
+            className="absolute -inset-[14px] rounded-[12px] border border-black/[0.08] bg-white shadow-[0_18px_40px_rgba(0,0,0,0.35)]"
+            initial={false}
+            animate={{ opacity: apart ? 1 : 0 }}
+            transition={fade(0.5)}
+          />
+        )}
+        <div className="relative h-full">{children}</div>
+      </motion.div>
+    )
+  }
 
   return (
     <div className="absolute inset-0 flex items-center justify-center px-[var(--gutter)] pb-[clamp(72px,11vh,120px)] pt-[clamp(56px,8vh,96px)]">
       <div
         ref={frameRef}
-        className="relative w-full max-w-[1500px]"
-        style={{ aspectRatio: `${stageW} / ${stageH}`, maxWidth: stacked ? `calc((100dvh - 220px) * ${stageW / stageH})` : undefined }}
+        className="relative w-full"
+        style={{ aspectRatio: `${W} / ${H}`, maxWidth: `min(1180px, calc((100dvh - 220px) * ${W / H}))` }}
         aria-hidden="true"
       >
-        <div className="absolute left-0 top-0 origin-top-left" style={{ width: stageW, height: stageH, transform: `scale(${scale})` }}>
-          {/* Attribution: lands centered, then moves left to make room */}
+        <motion.div
+          className="absolute left-0 top-0 origin-top-left font-fp text-fp-ink"
+          style={{ width: W, height: H, transform: `scale(${scale})`, fontSize: 14 }}
+          initial={false}
+          animate={{ opacity: at(0) ? 1 : 0 }}
+          transition={fade(0.6)}
+        >
+          {/* the page: it falls back while the parts lift out, and becomes Web Analytics' page meanwhile */}
           <motion.div
-            className="absolute"
-            style={{ width: WIN, top }}
+            className="absolute overflow-hidden rounded-[16px] bg-fp-bg shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
+            style={{ left: WX, top: WY, width: WW, height: WH }}
             initial={false}
-            animate={{ left: 0, x: stacked ? 0 : on ? left : centered, opacity: on ? 1 : 0, y: on || reduced ? 0 : 40 }}
-            transition={playing ? { x: { duration: reduced ? 0 : TIMING.move, delay: TIMING.slide, ease: EASE_DECK }, opacity: { duration: 0.6, delay: TIMING.first }, y: { duration: 0.9, delay: TIMING.first, ease: EASE_DECK } } : { duration: 0 }}
+            animate={{ opacity: apart ? 0.2 : 1, scale: apart ? 0.95 : 1, y: at(T.land) || !live ? 0 : 30 }}
+            transition={live ? { opacity: glide(), scale: glide(), y: { duration: 0.9, ease: EASE_DECK } } : { duration: 0 }}
           >
-            <Window crumb="Attribution" feature="Attribution" nameRef={nameA} phase={phaseA} reduced={reduced} mark={{ show: marked, instant, delay: MARK_AT, variant: 0 }} />
-          </motion.div>
-          {/* Web Analytics: the same pieces, beside it */}
-          <motion.div
-            className="absolute"
-            style={stacked ? { width: WIN, left: 0, top: H + GAP_S } : { width: WIN, left: left + WIN + GAP, top }}
-            initial={false}
-            animate={{ opacity: on ? 1 : 0, y: on || reduced ? 0 : 40 }}
-            transition={tr(TIMING.slide + 0.2, 0.9)}
-          >
-            <Window
-              crumb="Web Analytics"
-              feature="Web Analytics"
-              nameRef={nameB}
-              mark={{ show: marked, instant, delay: MARK_AT + TIMING.markGap, variant: 1 }}
-              phase={phaseB}
-              reduced={reduced}
-              labels={[bar(96), bar(120), bar(104), bar(80)]}
-              cardTitle={bar(220)}
-              cardBody={
-                <span className="flex flex-col items-center gap-[10px] py-[5px]">
-                  {bar(420)}
-                  {bar(360)}
-                </span>
-              }
-            />
+            <div className="relative">
+              <motion.div initial={false} animate={{ opacity: isWA ? 0 : 1 }} transition={fade()}><TopBar crumb="Attribution" /></motion.div>
+              <motion.div className="absolute inset-x-0 top-0" initial={false} animate={{ opacity: isWA ? 1 : 0 }} transition={fade()}><TopBar crumb="Web Analytics" /></motion.div>
+            </div>
           </motion.div>
 
-          {/* the note: above the windows with an arrow to each circled name, or between them when stacked */}
-          <motion.p
-            className="absolute m-0 whitespace-nowrap text-center font-[family-name:var(--font-hand)] font-bold leading-none text-annotation"
-            style={{ fontSize: stacked ? 34 : 46, left: stageW / 2, top: stacked ? H + GAP_S / 2 : 34, x: '-50%', y: stacked ? '-50%' : 0, rotate: -3 }}
-            initial={false}
-            animate={{ opacity: marked ? 1 : 0 }}
-            transition={instant ? { duration: 0 } : { duration: reduced ? 0.3 : 0.45, delay: NOTE_AT }}
-          >
-            {NOTE}
-          </motion.p>
-          {!stacked && ends && (
-            <motion.svg
-              className="pointer-events-none absolute left-0 top-0 overflow-visible"
-              width={stageW}
-              height={stageH}
-              initial={false}
-              animate={{ opacity: marked ? 1 : 0 }}
-              transition={instant ? { duration: 0 } : { duration: reduced ? 0.3 : 0.5, delay: NOTE_AT + 0.2 }}
-            >
-              <g fill="none" stroke="var(--color-annotation)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
-                {([
-                  [stageW / 2 - 250, 92, ends.a, -1],
-                  [stageW / 2 + 250, 92, ends.b, 1],
-                ] as const).map(([sx, sy, [ex0, ey0], side], i) => {
-                  const ex = ex0
-                  const ey = ey0 - 18
-                  const qx = (sx + ex) / 2 + side * 30
-                  const qy = Math.min(sy, ey) - 10
-                  const ang = Math.atan2(ey - qy, ex - qx)
-                  const hd = 14
-                  return (
-                    <g key={i}>
-                      <path d={`M${sx},${sy} Q${qx},${qy} ${ex},${ey}`} />
-                      <path d={`M${ex - hd * Math.cos(ang - 0.5)},${ey - hd * Math.sin(ang - 0.5)} L${ex},${ey} L${ex - hd * Math.cos(ang + 0.5)},${ey - hd * Math.sin(ang + 0.5)}`} />
-                    </g>
-                  )
-                })}
-              </g>
-            </motion.svg>
+          {/* the parts */}
+          {part(
+            'header',
+            <>
+              <p className="m-0 text-[12px] font-bold tracking-[0.6px] text-fp-indigo">SETUP GUIDE</p>
+              <h3 className="m-0 mt-[4px] whitespace-nowrap text-[28px] font-semibold leading-normal tracking-[-0.56px]">
+                Getting started with{' '}
+                <span className="relative inline-block">
+                  {name}
+                  {typing && <span className="ml-[1px] inline-block h-[0.9em] w-[2px] translate-y-[0.1em] bg-fp-ink" />}
+                  {!name && <span className="inline-block w-[0.4em]" />}
+                  <span className="pointer-events-none absolute -bottom-[8px] -left-[16px] -right-[16px] -top-[6px]">
+                    <HandCircle show={at(T.circle) && now < T.erase - 0.1} instant={!live} reducedMotion={reduced} duration={0.6} variant={0} className="inset-0 h-full w-full" />
+                  </span>
+                  <span className="pointer-events-none absolute -bottom-[8px] -left-[16px] -right-[16px] -top-[6px]">
+                    <HandCircle show={at(TYPED + 0.15) && !at(T.together)} instant={!live} reducedMotion={reduced} duration={0.6} variant={1} className="inset-0 h-full w-full" />
+                  </span>
+                </span>
+              </h3>
+            </>,
           )}
-        </div>
+          {part(
+            'progress',
+            <>
+              <motion.div className="absolute inset-0" initial={false} animate={{ opacity: slots ? 0 : 1 }} transition={fade()}>
+                <Progress phase={phase} reduced={reduced || !live} className="mt-[8px]" />
+              </motion.div>
+              <motion.div className="absolute inset-0" initial={false} animate={{ opacity: slots ? 1 : 0 }} transition={fade()}>
+                <Progress phase={5} reduced labels={['', '', '', '']} className="mt-[8px]" />
+              </motion.div>
+              <Write show={slots} live={live} delay={0.25} className="absolute left-1/2 top-[40px] -translate-x-1/2 whitespace-nowrap text-[28px]" rotate={-2}>
+                {SLOT_STEPS}
+              </Write>
+            </>,
+          )}
+          {part(
+            'card',
+            <>
+              <motion.div className="absolute inset-0" initial={false} animate={{ opacity: slots ? 0 : 1 }} transition={fade()}>
+                <ProcessingCard reduced={reduced || !live} className="h-full justify-center" />
+              </motion.div>
+              <motion.div className="absolute inset-0" initial={false} animate={{ opacity: slots ? 1 : 0 }} transition={fade()}>
+                <ProcessingCard reduced title="" body="" className="h-full justify-center" />
+              </motion.div>
+              <Write show={slots} live={live} delay={0.7} className="absolute left-1/2 top-[132px] -translate-x-1/2 text-[34px]" rotate={1.5}>
+                {SLOT_MESSAGE}
+              </Write>
+            </>,
+            false,
+          )}
+
+          {/* the parts' names, in Kyle's hand, while the screen is apart */}
+          {[
+            { text: NAMES[0], x: WX + 40, y: WY + PARTS.header.y + PARTS.header.dy - 56, rot: -3, arrow: [WX + 300, WY + 8, WX + 330, WY + 30] },
+            { text: NAMES[1], x: WX + 480, y: WY + 110, rot: 2, arrow: [WX + 470, WY + 128, WX + 432, WY + 158] },
+            { text: NAMES[2], x: WX + 70, y: WY + 236, rot: -1.5, arrow: [WX + 300, WY + 262, WX + 340, WY + 300] },
+          ].map((n, i) => {
+            const on = at(T.names + i * T.nameGap) && !at(T.together)
+            return (
+              <div key={n.text}>
+                <Write show={on} live={live} className="absolute whitespace-nowrap text-[32px]" style={{ left: n.x, top: n.y }} rotate={n.rot}>
+                  {n.text}
+                </Write>
+                <HandArrow show={on} live={live} delay={0.35} from={[n.arrow[0], n.arrow[1]]} to={[n.arrow[2], n.arrow[3]]} bend={i === 1 ? -20 : 18} />
+              </div>
+            )
+          })}
+
+          {/* the end: Web Analytics, first to adopt it */}
+          <Write show={at(T.note)} live={live} className="absolute whitespace-nowrap text-[38px]" style={{ left: WX + 190, top: 46 }} rotate={-2.5}>
+            {NOTE}
+          </Write>
+          <HandArrow show={at(T.note)} live={live} delay={0.35} from={[WX + 180, 70]} to={[WX + 70, WY + 14]} bend={-26} />
+        </motion.div>
       </div>
     </div>
   )
 }
 
-/** One product window: top bar, the setup guide's heading and progress, and the waiting room's card. */
-function Window({
-  crumb,
-  feature,
-  nameRef,
-  mark,
-  phase,
-  reduced,
-  labels,
-  cardTitle,
-  cardBody,
-}: {
-  crumb: string
-  feature: string
-  nameRef: RefObject<HTMLSpanElement | null>
-  mark: { show: boolean; instant: boolean; delay: number; variant: number }
-  phase: number
-  reduced: boolean
-  labels?: ReactNode[]
-  cardTitle?: ReactNode
-  cardBody?: ReactNode
-}) {
+/** Handwriting that writes on left to right (a clip sweep); a fade under reduced motion. */
+function Write({ show, live, delay = 0, rotate = 0, className = '', style, children }: { show: boolean; live: boolean; delay?: number; rotate?: number; className?: string; style?: CSSProperties; children: ReactNode }) {
   return (
-    <div data-win className="overflow-hidden rounded-[16px] bg-fp-bg font-fp text-fp-ink shadow-[0_24px_60px_rgba(0,0,0,0.45)]" style={{ fontSize: 14, height: H }}>
-      <TopBar crumb={crumb} />
-      <div className="mx-auto w-[700px] pt-[36px]">
-        <p className="m-0 text-[12px] font-bold tracking-[0.6px] text-fp-indigo">SETUP GUIDE</p>
-        <h3 className="m-0 mt-[4px] text-[28px] font-semibold leading-normal tracking-[-0.56px]">
-          Getting started with{' '}
-          <span ref={nameRef} className="relative inline-block">
-            {feature}
-            <span className="pointer-events-none absolute -bottom-[8px] -left-[16px] -right-[16px] -top-[6px]">
-              <HandCircle show={mark.show} instant={mark.instant} reducedMotion={reduced} delay={mark.delay} duration={0.6} variant={mark.variant} className="inset-0 h-full w-full" />
-            </span>
-          </span>
-        </h3>
-        <Progress phase={phase} reduced={reduced} labels={labels} className="mt-[28px]" />
-        <div className="mt-[36px] flex items-center gap-[14px]">
-          <span className="text-[16px] font-semibold">{crumb}</span>
-        </div>
-        <ProcessingCard reduced={reduced} className="mt-[14px] py-[28px]" title={cardTitle} body={cardBody} />
-      </div>
-    </div>
+    <motion.p
+      className={`m-0 ${HAND} ${className}`}
+      style={{ ...style, rotate }}
+      initial={false}
+      animate={show ? { clipPath: 'inset(-20% -4% -30% 0%)', opacity: 1 } : { clipPath: live ? 'inset(-20% 100% -30% 0%)' : 'inset(-20% -4% -30% 0%)', opacity: 0 }}
+      transition={live ? (show ? { clipPath: { duration: 0.7, delay, ease: [0.4, 0, 0.3, 1] }, opacity: { duration: 0 } } : { opacity: { duration: 0.3 }, clipPath: { duration: 0, delay: 0.3 } }) : { duration: 0 }}
+    >
+      {children}
+    </motion.p>
+  )
+}
+
+/** A hand-drawn arrow that draws itself from `from` to `to`, bowed by `bend`. */
+function HandArrow({ show, live, delay = 0, from, to, bend = 18 }: { show: boolean; live: boolean; delay?: number; from: [number, number]; to: [number, number]; bend?: number }) {
+  const [x1, y1] = from
+  const [x2, y2] = to
+  const mx = (x1 + x2) / 2
+  const my = (y1 + y2) / 2
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1
+  const qx = mx - ((y2 - y1) / len) * bend
+  const qy = my + ((x2 - x1) / len) * bend
+  const ang = Math.atan2(y2 - qy, x2 - qx)
+  const hd = 13
+  const head = `M${x2 - hd * Math.cos(ang - 0.5)},${y2 - hd * Math.sin(ang - 0.5)} L${x2},${y2} L${x2 - hd * Math.cos(ang + 0.5)},${y2 - hd * Math.sin(ang + 0.5)}`
+  const t = (d: number, dur: number) => (live ? { duration: show ? dur : 0.3, delay: show ? d : 0, ease: [0.4, 0, 0.3, 1] as const } : { duration: 0 })
+  return (
+    <svg className="pointer-events-none absolute left-0 top-0 overflow-visible" width={W} height={H}>
+      <g fill="none" stroke="var(--color-annotation)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+        <motion.path d={`M${x1},${y1} Q${qx},${qy} ${x2},${y2}`} initial={false} animate={{ pathLength: show ? 1 : 0, opacity: show ? 1 : 0 }} transition={t(delay, 0.45)} />
+        <motion.path d={head} initial={false} animate={{ opacity: show ? 1 : 0 }} transition={t(delay + 0.4, 0.15)} />
+      </g>
+    </svg>
   )
 }

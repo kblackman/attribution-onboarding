@@ -7,23 +7,20 @@ const beat: Beat = {
   slug: 'pattern',
   title: 'How it all started',
   variant: 'statement',
+  // section opener (Kyle 2026-12-11): the visual plays first, then this statement comes up over it
+  opener: true,
   cardDense: true, // text-heavy: tighter top and bottom padding so it fits without scrolling
   card: (
     <Statement
       wide
       headline={<>How it all <span className="text-accent">started</span></>}
-      // present mode (T): draft, awaiting Kyle's approval
-      tldr={[
-        "Over two days, I sat in on four customer research sessions.",
-        "Each time a customer shared their screen, their Attribution dashboard was only half set up.",
-      ]}
       body={
         <>
           <p>
-            At Freshpaint, we held regular research sessions with a pool of customer accounts. In most of them, customers shared their screen, whether to try a new feature, show us a bug, or walk us through how they used something we'd already released.
+            It started in our customer research sessions. At Freshpaint, we held them regularly so customers could try new features, show us bugs, or walk us through how they used the product. Over two days, I sat in on four of them, and every time a customer shared their screen, I noticed the same thing: their Attribution dashboard (the page that shows which ads are actually paying off) was rarely fully configured.
           </p>
           <p>
-            Over two days, I sat in on four of these sessions. Each time a customer shared their screen, their Attribution dashboard was only half set up. Some hadn't connected their ad sources, so their spend data never appeared. Others hadn't enabled AI, so Recommendation Cards never showed up. The thread was the same: customers paying for a feature they weren't getting full value from.
+            Some had barely started setting it up, others were almost there. So either their ad spend never showed up, or their Recommendation Cards were never generated. Customers were paying for a feature they weren&rsquo;t getting the full value of.
           </p>
         </>
       }

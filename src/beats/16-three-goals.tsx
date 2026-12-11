@@ -6,7 +6,7 @@ import { Statement } from '../components/Statement'
 // case study's numbered process steps), so Kyle can talk to the headers. 05 Impact can answer each one.
 // The numbers follow the Recommendation Cards case study's process steps (Kyle): an amber number in a page-colored
 // circle with a thin amber ring, unconnected and kept compact (Kyle). They're the screen's yellow moment, so the
-// text stays neutral. Sized in em, so they hold in full copy and in present mode.
+// text stays neutral. Sized in em.
 const CIRCLE = 1.7 // em
 const RING = 1.5 // px
 
@@ -29,10 +29,10 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
 
 const GOALS: { lead: string; text: string }[] = [
   {
-    lead: 'Own onboarding.',
-    text: `Nobody did. One of Freshpaint's values is "Be the CEO": act first, ask permission later. I saw a gap that was hurting adoption and moved to solve it instead of asking permission. Design took ownership of onboarding.`,
+    lead: 'Give onboarding an owner.',
+    text: `It didn't have one, so it never got fixed. One of Freshpaint's values is "Be the CEO": act first, ask permission later. So design took ownership of it.`,
   },
-  { lead: 'Set users up for success.', text: 'Many customers were struggling to get Attribution set up.' },
+  { lead: 'Set customers up for success.', text: 'Many were struggling to get Attribution set up. The new flow walked them through it step by step, so they could get fully set up on their own, without a call to CS.' },
   { lead: 'Build something reusable.', text: 'Our design system had no wizard or flow pattern. Now it had a solid foundation for one.' },
 ]
 
@@ -45,14 +45,9 @@ const beat: Beat = {
     <Statement
       wide
       headline={<>Three goals, <span className="text-accent">one solution</span></>}
-      // present mode (T): draft, awaiting Kyle's approval
-      tldrBullets={false}
-      tldr={GOALS.map((g, i) => (
-        <Step n={i + 1}>{g.lead}</Step>
-      ))}
       body={
         <>
-          <p>This effort had three goals.</p>
+          <p>Going in, I had three goals.</p>
           <ol className="m-0 flex list-none flex-col gap-[0.9em] p-0" role="list">
             {GOALS.map((g, i) => (
               <li key={g.lead}>

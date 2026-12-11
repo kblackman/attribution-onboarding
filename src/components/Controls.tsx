@@ -15,10 +15,8 @@ interface ControlsProps {
   menuOpen: boolean
   onToggleMenu: () => void
   countRef: Ref<HTMLButtonElement>
-  /** The Next button, so the portfolio edition's first-run coach can point at it. */
+  /** The Next button, so the first-run coach can point at it. */
   nextRef?: Ref<HTMLButtonElement>
-  /** Portfolio edition: Pause / Play for an autoplaying walkthrough. Omitted when nothing is autoplaying. */
-  autoplay?: { playing: boolean; onToggle: () => void }
   /** bumps when the reader lingers: Next jiggles once per bump (useLingerNudge) */
   nudge?: number
 }
@@ -29,20 +27,9 @@ const Arrow = ({ flip }: { flip?: boolean }) => (
   </svg>
 )
 
-/** Deck chrome: progress bar on top; on the bottom, the progress label (opens the section index) and Back / Next pills. */
-const PauseIcon = () => (
-  <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-    <rect x="2" y="1.5" width="2.6" height="9" rx="0.8" />
-    <rect x="7.4" y="1.5" width="2.6" height="9" rx="0.8" />
-  </svg>
-)
-const PlayIcon = () => (
-  <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-    <path d="M3 1.8v8.4a.6.6 0 0 0 .9.5l6.7-4.2a.6.6 0 0 0 0-1L3.9 1.3a.6.6 0 0 0-.9.5Z" />
-  </svg>
-)
 
-export function Controls({ hidden = false, label, progress, canPrev, canNext, onPrev, onNext, menuOpen, onToggleMenu, countRef, nextRef, autoplay, nudge = 0 }: ControlsProps) {
+/** Deck chrome: progress bar on top; on the bottom, the progress label (opens the section index) and Back / Next pills. */
+export function Controls({ hidden = false, label, progress, canPrev, canNext, onPrev, onNext, menuOpen, onToggleMenu, countRef, nextRef, nudge = 0 }: ControlsProps) {
   // replay the jiggle on each bump: drop the class, force a reflow, add it back
   const jiggle = useRef<HTMLSpanElement>(null)
   useEffect(() => {
@@ -85,18 +72,6 @@ export function Controls({ hidden = false, label, progress, canPrev, canNext, on
           </svg>
         </button>
         <div className="flex items-center gap-2 sm:gap-3">
-          {autoplay && (
-            <button
-              type="button"
-              className="pill autoplay"
-              aria-label={autoplay.playing ? 'Pause the walkthrough (P)' : 'Play the walkthrough (P)'}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={autoplay.onToggle}
-            >
-              {autoplay.playing ? <PauseIcon /> : <PlayIcon />}
-              <span className="max-[720px]:sr-only">{autoplay.playing ? 'Pause' : 'Play'}</span>
-            </button>
-          )}
           <button type="button" className="pill secondary" aria-label="Previous step" aria-disabled={!canPrev} onClick={onPrev}>
             <Arrow flip />
             Back

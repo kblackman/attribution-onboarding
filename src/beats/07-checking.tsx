@@ -12,21 +12,14 @@ const beat: Beat = {
     <Statement
       wide
       headline={<>Checking <span className="text-accent">my work</span></>}
-      // present mode (T): draft, awaiting Kyle's approval
-      tldr={[
-        "I brought the map to the team to fill the gaps.",
-        "Some empty states weren't a problem at all. Attribution was just waiting on data. But the system never communicated that clearly.",
-        <em className="font-semibold text-accent">With the flow confirmed, I could finally see the full path a customer had to take.</em>,
-      ]}
       body={
         <>
           <p>
-            With the flow mapped as I understood it, I brought it to the team. I wanted to know two things: was I missing any steps, and what caused each empty state?
+            In the meeting, I walked everyone through the map and asked two things: was I missing any steps, and what caused each empty state?
           </p>
           <p>
-            Their answers filled the gaps. The biggest surprise was that some empty states weren't a sign of a problem at all. A customer could set everything up correctly and still see one while Attribution waited on data ingestion. But the system never communicated that clearly.
+            They filled in the gaps. The big surprise was that some empty states weren&rsquo;t a sign of a problem at all. A customer could set up everything correctly and still see one if Attribution was waiting on data ingestion. And nothing told them that. From their side, they&rsquo;d done everything right, Attribution still looked broken, and there was no &ldquo;You&rsquo;re all set, your data&rsquo;s on the way&rdquo; to explain why.
           </p>
-          {/* the finisher gets its own line, this screen's one yellow line (Kyle, 2026-11-05) */}
           <p className="mt-[0.3em] text-kicker font-semibold italic text-accent">With the flow confirmed, I could finally see the full path a customer had to take.</p>
         </>
       }

@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useAutoplay } from '../engine/autoplay'
-import { SELF_SERVE } from '../engine/edition'
 import type { VisualProps } from '../engine/types'
 import { EASE_DECK } from '../engine/motion'
 import { TweaksPanel } from '../components/TweaksPanel'
@@ -64,8 +63,8 @@ export function LoadPrototype({ active, startFinished, reducedMotion: reduced, s
   const last = STEPS - 1
   // auto-advance forward only, and never past the last load
   useEffect(() => {
-    // stepping back shows a step finished; in the portfolio edition, Play resumes from there (Back pauses, so autoplay is only on here if the reader pressed Play)
-    if (!autoplay || !active || (startFinished && !SELF_SERVE) || sub >= last) return
+    // an arrow press (Back, or Next mid-scene) stops autoplay for the beat, so a step shown finished stays put
+    if (!autoplay || !active || sub >= last) return
     const t = window.setTimeout(() => requestNext(sub), (sub === 0 ? TIMING.read : TIMING.auto) * 1000)
     return () => window.clearTimeout(t)
   }, [autoplay, active, startFinished, sub, requestNext, last])

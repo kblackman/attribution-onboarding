@@ -1,50 +1,32 @@
 import type { Beat } from '../engine/types'
-import { Tldr } from '../components/Tldr'
-import { Reveal } from '../components/Reveal'
-import { AsideGlide, TextWithAside } from '../components/TextWithAside'
-import { RequiredOptional } from '../components/RequiredOptional'
+import { Statement } from '../components/Statement'
+import { SplitScene } from '../visuals/ArtifactScenes'
 
-// Evidence tier: a card, because it holds an artifact (the Required / Optional split).
+// Frameless (Kyle 2026-12-11): the statement, then the Required / Optional split on its own press.
+// The headline pays off the title ("Diagnosing the problem, not the symptom"): display size, same two-tone device.
 const beat: Beat = {
   slug: 'one-problem',
   title: 'One problem, not six',
-  cardDense: true,
+  variant: 'statement',
   card: (
-    <div>
-      {/* the payoff of the title ("Diagnosing the problem, not the symptom"): hero-size, same two-tone device */}
-      <Reveal as="h2" className="m-0 text-display font-extrabold">
-        One problem, <span className="text-accent">not six</span>
-      </Reveal>
-      <TextWithAside className="is-mid mt-[clamp(14px,calc(var(--u)*1.6),30px)] gap-y-[0.7em] text-lead text-fg-muted text-pretty">
-        <Reveal order={1} className="twa-lead">
-          <Tldr short="The empty states were one problem: customers landed in Attribution before they could set it up.">
-            <p className="m-0">
-              The map answered the question. The empty states weren't six problems. They were one: customers landed in Attribution before they'd had a chance to set it up.
-            </p>
-          </Tldr>
-        </Reveal>
-        <Reveal order={2} className="twa-main">
-          <Tldr short="Only two steps were required: Event Creation and Event Definition.">
-            <p className="m-0">
-              It also showed that only two steps were required to see anything: Event Creation and Event Definition. Connecting ad sources and enabling AI added value, but they were optional.
-            </p>
-          </Tldr>
-        </Reveal>
-        <Reveal order={2} className="twa-aside">
-          <AsideGlide>
-            <RequiredOptional required={['Event Creation', 'Event Definition']} optional={['Connect ad sources', 'Enable AI']} />
-          </AsideGlide>
-        </Reveal>
-        <Reveal order={3} className="twa-rest">
-          <Tldr short="The fix: front-load setup before users ever see the dashboard.">
-            <p className="m-0">
-              That pointed to the fix: front-load setup before users ever see the dashboard. Required steps first, optional ones last.
-            </p>
-          </Tldr>
-        </Reveal>
-      </TextWithAside>
-    </div>
+    <Statement
+      display
+      headline={<>One problem, <span className="text-accent">not six</span></>}
+      body={
+        <>
+          <p>
+            The empty states weren&rsquo;t six separate problems. They were all caused by the same thing: customers landed in Attribution before they had a chance to finish setting it up.
+          </p>
+          <p>And only two setup steps were actually required, Event Creation and Event Definition. Ad sources and AI added value, but they were optional.</p>
+          <p>So the fix was clear. Front-load setup before anyone sees the dashboard, required steps first, optional ones last.</p>
+        </>
+      }
+    />
   ),
+  visual: {
+    component: SplitScene,
+    description: 'Two columns. Required: Event Creation, Event Definition. Optional: Connect ad sources, Enable AI.',
+  },
 }
 
 export default beat

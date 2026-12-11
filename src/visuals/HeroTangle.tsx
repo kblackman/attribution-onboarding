@@ -66,7 +66,7 @@ export function HeroTangle({ children }: { children: ReactNode }) {
         <div className="tangle-scrim" />
       </div>
       {/* the title waits for the scene's cue, then reveals on the deck's usual lead */}
-      <RevealContext.Provider value={{ ...parent, revealed: parent.revealed && shown, lead: finished ? parent.lead : 0.45 }}>
+      <RevealContext.Provider value={{ ...parent, revealed: parent.revealed && shown, lead: finished ? parent.lead : 0.9 }}>
         <div className="tangle-title" data-shown={(parent.revealed && shown) || undefined}>{children}</div>
       </RevealContext.Provider>
     </>

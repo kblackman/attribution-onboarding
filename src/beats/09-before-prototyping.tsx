@@ -6,23 +6,20 @@ const beat: Beat = {
   slug: 'before-prototyping',
   title: 'Digging into the code',
   variant: 'statement',
+  // section opener (Kyle 2026-12-11): the visual plays first, then this statement comes up over it
+  opener: true,
   card: (
     <Statement
       wide
       headline={<>Digging into <span className="text-accent">the code</span></>}
-      // present mode (T): draft, awaiting Kyle's approval
-      tldr={[
-        "Front-loading setup meant pulling every required step into one guided flow.",
-        "The biggest question: could Event Creation's drawer move into it?",
-        <em className="font-semibold text-accent">If it couldn&rsquo;t move into the new flow, I&rsquo;d have to design around it.</em>,
-      ]}
       body={
         <>
           <p>
-            Front-loading setup meant pulling every required step into one guided flow. Whether that was possible would decide how simple the flow could be, so I checked before prototyping anything.
+            Front-loading setup meant pulling every required step into one guided flow. Before prototyping anything, I needed to know if that was even possible.
           </p>
-          <p>The biggest question was Event Creation. Its drawer lived on the Events page.</p>
-          {/* the stakes get their own line, this screen's one yellow line */}
+          <p>
+            The big question was Event Creation. It took place in a whole different part of the app, so customers had to leave Attribution just to create an event.
+          </p>
           <p className="mt-[0.3em] text-kicker font-semibold italic text-accent">If it couldn&rsquo;t move into the new flow, I&rsquo;d have to design around it.</p>
         </>
       }

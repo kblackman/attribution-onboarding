@@ -1,9 +1,8 @@
 import { useSyncExternalStore } from 'react'
 
 /*
-  Autoplay for multi-step visuals (walkthroughs that move on by themselves). On by default. In the portfolio
-  edition the reader can pause it (the Pause control, P, or stepping Back) and resume it; App resets it to on
-  whenever a new beat starts. In the presentation edition nothing pauses it, so visuals behave as before.
+  Autoplay for multi-step visuals (scenes that move on by themselves). On by default; App resets it to on whenever
+  a new beat starts, and an arrow press (Back, or Next inside a multi-step scene) turns it off for that beat.
 */
 let on = true
 const listeners = new Set<() => void>()

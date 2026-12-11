@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { EASE_DECK } from '../engine/motion'
 import type { VisualProps } from '../engine/types'
-import { SELF_SERVE } from '../engine/edition'
 import { useAutoplay } from '../engine/autoplay'
 import { BOUNDS, EDGES, EdgesView, Legend, NODES, NodeView, PATH, UNIT, firstStep, nodeById, nodeSize } from './setup-map'
 
@@ -12,7 +11,6 @@ import { BOUNDS, EDGES, EdgesView, Legend, NODES, NodeView, PATH, UNIT, firstSte
   while going forward; after a step back it waits). Counters tick up in the corner. After the last step,
   one more press (or the auto-advance) zooms out to the whole map; the overlay then waits for a key press. The map lives in setup-map.tsx.
   Any step Kyle takes himself (arrow keys, Next, swipe) turns the auto-advance off until the visual is left, so he can take over.
-  The portfolio edition skips that rule: Next just jumps ahead and autoplay carries on; Pause, P, or Back stop it.
 */
 export const RIDE_STEPS = PATH.length + 1 // the 14 steps, then the zoom-out
 export const TIMING = {
@@ -64,8 +62,8 @@ export function SetupRideAlong({ active, startFinished, reducedMotion: reduced, 
 
   // auto-advance, forward only; on the zoomed-out map, hand over to the overlay once it settles
   useEffect(() => {
-    // stepping back shows a step finished; in the portfolio edition, Play resumes the path from there
-    if (!active || (startFinished && (zoomed || !SELF_SERVE)) || (!zoomed && (!autoplay || (manual.current && !SELF_SERVE)))) return
+    // an arrow press (Back, or Next mid-scene) stops autoplay for the beat, so a step shown finished stays put
+    if (!active || (startFinished && zoomed) || (!zoomed && (!autoplay || manual.current))) return
     const t = window.setTimeout(() => {
       if (zoomed) return onComplete()
       autoTo.current = sub + 1

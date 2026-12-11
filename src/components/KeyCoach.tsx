@@ -4,11 +4,13 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
   First-run coach, ported from the Tiled return deck (tiled-presentation): a light popover above the Next
   button with a keycap diagram (left and right keys pressing in turn), shown once the reader lands on the first
   step after the hero. Portfolio edition only. Got it, Escape, or any move away closes it; "Don't show again"
-  lasts for the browser session, as in the deck. On touch screens it explains swiping instead, without keycaps.
+  lasts for the browser session, as in the deck. It never shows on touch screens (arrow keys only, no swipes; Kyle 2026-12-04).
 */
 const NEVER_KEY = 'attribution-coach-off'
 
 export const coachSuppressed = () => {
+  // touch screens never get it: the deck is arrow keys only
+  if (typeof matchMedia !== 'undefined' && !matchMedia('(hover: hover) and (pointer: fine)').matches) return true
   try {
     return sessionStorage.getItem(NEVER_KEY) === '1'
   } catch {
@@ -41,7 +43,6 @@ interface KeyCoachProps {
 export function KeyCoach({ shown, anchorRef, onDismiss }: KeyCoachProps) {
   const ref = useRef<HTMLDivElement>(null)
   const [never, setNever] = useState(false)
-  const [touch] = useState(() => typeof matchMedia !== 'undefined' && !matchMedia('(hover: hover) and (pointer: fine)').matches)
 
   // sit above the Next button, the pointer aimed at its center
   const place = () => {
@@ -87,27 +88,16 @@ export function KeyCoach({ shown, anchorRef, onDismiss }: KeyCoachProps) {
       inert={!shown}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      {!touch && (
-        <div className="coach-art" aria-hidden="true">
-          <div className="coach-keys">
-            <Key dir="up" />
-            <Key dir="left" hot />
-            <Key dir="down" />
-            <Key dir="right" hot />
-          </div>
+      <div className="coach-art" aria-hidden="true">
+        <div className="coach-keys">
+          <Key dir="up" />
+          <Key dir="left" hot />
+          <Key dir="down" />
+          <Key dir="right" hot />
         </div>
-      )}
-      {touch ? (
-        <>
-          <h3 id="coach-title">Swipe to move through the case study</h3>
-          <p>Swipe left to go forward and right to go back. You can also use the buttons below.</p>
-        </>
-      ) : (
-        <>
-          <h3 id="coach-title">Move through the case study with your keyboard</h3>
-          <p>Press &rarr; to go forward and &larr; to go back. You can also use the buttons below.</p>
-        </>
-      )}
+      </div>
+      <h3 id="coach-title">Move through the case study with your keyboard</h3>
+      <p>Press &rarr; to go forward and &larr; to go back. You can also use the buttons below.</p>
       <div className="coach-foot">
         <label>
           <input type="checkbox" checked={never} onChange={(e) => setNever(e.target.checked)} /> Don&rsquo;t show again

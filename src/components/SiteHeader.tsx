@@ -1,7 +1,7 @@
 import { contactViaFramer, navigateViaFramer } from '../engine/frameNav'
 
 /*
-  Portfolio edition: the case study header from Kyle's Framer site, inside the deck (the deck fills the Framer
+  The case study header from Kyle's Framer site, inside the deck (the deck fills the Framer
   page in an iframe, so Framer's own hide-on-scroll header can't work here). On the hero it matches the site's
   case study header: "← View All Work" left, the bkmn logo centered, an outlined "Get In Touch" right. Once the
   reader leaves the hero it compacts to a small "← View All Work" pill in the top-left corner, so the way home

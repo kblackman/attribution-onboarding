@@ -2,23 +2,20 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { EASE_DECK } from '../engine/motion'
 import type { VisualProps } from '../engine/types'
-import { SELF_SERVE } from '../engine/edition'
 import { useAutoplay } from '../engine/autoplay'
 import { ASSETS, EVENT_NAME, EVENT_SELECTOR, FONTS, FlowScreen, asset, type FlowUI } from './onboarding-screens'
 
 /*
   04 Solution opens on this: an automated walkthrough of the new setup flow.
   One key press per step (8 steps), each step a short script for a simulated cursor: it clicks where the
-  previous step left it, the screen responds, then it moves to the next target. Kyle drives it with the
-  arrow keys; with TIMING.autoAdvance on it would also move on by itself, forward only, `hold` seconds
-  after a step's script ends.
+  previous step left it, the screen responds, then it moves to the next target. It moves on by itself,
+  forward only, `hold` seconds after a step's script ends; an arrow press takes over.
   The button under the cursor shows its hover state once the cursor arrives. At the end the dashboard
   scrolls through the whole Attribution page.
   Screens live in onboarding-screens.tsx. Tune the timing here (seconds).
 */
 export const TIMING = {
-  autoAdvance: false, // Kyle presents this one himself: each step waits for an arrow press (2026-10-25). true to move on by itself
-  // the portfolio edition always auto-advances (readers are on their own); Pause / P is their override
+  // auto-advances on its own; an arrow press takes over for the rest of the beat (one version, 2026-12-11)
   hold: 1.8, // after a step's script ends, before auto-advancing
   move: 0.65, // cursor travel
   type: 0.055, // per character
@@ -150,7 +147,7 @@ function preload() {
 
 export function OnboardingWalkthrough({ active, startFinished, reducedMotion: reduced, sub, requestNext }: VisualProps) {
   useEffect(preload, [])
-  const autoplay = useAutoplay() && (SELF_SERVE || TIMING.autoAdvance)
+  const autoplay = useAutoplay()
   const step = Math.min(sub, WALK_STEPS - 1)
   const script = SCRIPTS[step]
   // Did we reach this step going forward? Decided once per step change, as derived state (a ref read on every
@@ -176,8 +173,8 @@ export function OnboardingWalkthrough({ active, startFinished, reducedMotion: re
 
   // auto-advance, forward only, and never past the last step (the next press leaves the beat)
   useEffect(() => {
-    // stepping back shows a step finished; in the portfolio edition, Play resumes from there (Back pauses, so autoplay is only on here if the reader pressed Play)
-    if (!autoplay || !active || (startFinished && !SELF_SERVE) || sub >= WALK_STEPS - 1) return
+    // an arrow press (Back, or Next mid-scene) stops autoplay for the beat, so a step shown finished stays put
+    if (!autoplay || !active || sub >= WALK_STEPS - 1) return
     const end = script.frames[script.frames.length - 1].at
     const t = window.setTimeout(() => requestNext(sub), ((reduced || !play ? 0 : end) + TIMING.hold + (reduced ? 0.8 : 0)) * 1000)
     return () => window.clearTimeout(t)
